@@ -1,0 +1,65 @@
+const express = require("express");
+const multer = require("multer");
+const { authRequired } = require("../middleware/auth");
+const { cloudinary } = require("../config/cloudinary");
+
+const router = express.Router();
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 25 * 1024 * 1024,
+  },
+});
+const ALLOWED_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "video/mp4",
+  "video/webm",
+  "video/quicktime",
+]);
+
+function uploadBufferToCloudinary(fileBuffer, options) {
+  return new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(options, (error, result) => {
+      if (error) return reject(error);
+      return resolve(result);
+    });
+
+    stream.end(fileBuffer);
+  });
+}
+
+router.post("/", authRequired, upload.single("file"), async (req, res) => {
+  if (!req.file) {
+    return res.status(400).json({ message: "No file uploaded." });
+  }
+
+  const mimeType = req.file.mimetype || "";
+  const isImage = mimeType.startsWith("image/");
+  const isVideo = mimeType.startsWith("video/");
+
+  if ((!isImage && !isVideo) || !ALLOWED_MIME_TYPES.has(mimeType)) {
+    return res.status(400).json({ message: "Only image and video files are supported." });
+  }
+
+  try {
+    const result = await uploadBufferToCloudinary(req.file.buffer, {
+      folder: "pulse/posts",
+      resource_type: "auto",
+    });
+
+    return res.status(201).json({
+      url: result.secure_url,
+      publicId: result.public_id,
+      resourceType: result.resource_type,
+      format: result.format,
+    });
+  } catch (error) {
+    return res.status(500).json({ message: "Upload failed.", error: error.message });
+  }
+});
+
+module.exports = router;

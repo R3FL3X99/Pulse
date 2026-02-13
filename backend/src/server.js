@@ -1,0 +1,88 @@
+require("dotenv").config();
+const http = require("http");
+const jwt = require("jsonwebtoken");
+const { Server } = require("socket.io");
+const app = require("./app");
+const { log } = require("./utils/logger");
+
+const port = Number(process.env.PORT || 5000);
+
+const server = http.createServer(app);
+const io = new Server(server, {
+  cors: {
+    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    credentials: true,
+  },
+});
+
+io.use((socket, next) => {
+  try {
+    const authToken = socket.handshake.auth?.token;
+    const headerToken = String(socket.handshake.headers.authorization || "").startsWith("Bearer ")
+      ? String(socket.handshake.headers.authorization).slice(7)
+      : "";
+    const token = authToken || headerToken;
+    if (!token) {
+      return next(new Error("Missing auth token"));
+    }
+    const payload = jwt.verify(token, process.env.JWT_SECRET);
+    socket.user = payload;
+    return next();
+  } catch {
+    log("warn", "socket.auth.invalid", {
+      socketId: socket.id,
+      ip: socket.handshake.address,
+    });
+    return next(new Error("Invalid auth token"));
+  }
+});
+
+io.on("connection", (socket) => {
+  const userId = String(socket.user?.id || "");
+  log("info", "socket.connected", {
+    socketId: socket.id,
+    userId,
+  });
+  if (userId) {
+    socket.join(`user:${userId}`);
+  }
+
+  socket.on("conversation:join", ({ conversationId }) => {
+    const safeConversationId = Number(conversationId);
+    if (!Number.isFinite(safeConversationId)) return;
+    socket.join(`conversation:${safeConversationId}`);
+  });
+
+  socket.on("conversation:leave", ({ conversationId }) => {
+    const safeConversationId = Number(conversationId);
+    if (!Number.isFinite(safeConversationId)) return;
+    socket.leave(`conversation:${safeConversationId}`);
+  });
+
+  socket.on("dm:typing", ({ conversationId, isTyping }) => {
+    const safeConversationId = Number(conversationId);
+    if (!Number.isFinite(safeConversationId)) return;
+    socket.to(`conversation:${safeConversationId}`).emit("dm:typing", {
+      conversationId: safeConversationId,
+      userId: socket.user.id,
+      isTyping: Boolean(isTyping),
+    });
+  });
+
+  socket.on("disconnect", (reason) => {
+    log("info", "socket.disconnected", {
+      socketId: socket.id,
+      userId,
+      reason,
+    });
+  });
+});
+
+app.set("io", io);
+
+server.listen(port, () => {
+  log("info", "server.started", {
+    port,
+    url: `http://localhost:${port}`,
+  });
+});
