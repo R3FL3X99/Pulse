@@ -223,10 +223,18 @@ function CommentItem({
 
       <div className="mt-2 flex items-center gap-3 text-xs text-slate-500">
         <button
-          onClick={() => onToggleCommentLike?.(comment.id)}
-          className="hover:text-slate-900"
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation();
+            onToggleCommentLike?.(comment.id);
+          }}
+          aria-label={comment.likedByUser ? "Unlike comment" : "Like comment"}
+          className={`inline-flex items-center gap-1.5 transition hover:text-slate-900 ${
+            comment.likedByUser ? "text-rose-500" : "text-slate-500"
+          }`}
         >
-          {comment.likedByUser ? "Unlike" : "Like"} ({comment.likes})
+          <HeartIcon filled={comment.likedByUser} />
+          {comment.likes >= 1 ? <span className="font-medium text-slate-700">{comment.likes}</span> : null}
         </button>
         <button
           onClick={() =>
@@ -317,10 +325,18 @@ function CommentItem({
                 )}
                 <div className="mt-1 flex gap-3 text-xs text-slate-500">
                   <button
-                    onClick={() => onToggleReplyLike(comment.id, reply.id)}
-                    className="hover:text-slate-900"
+                    type="button"
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onToggleReplyLike(comment.id, reply.id);
+                    }}
+                    aria-label={reply.likedByUser ? "Unlike comment reply" : "Like comment reply"}
+                    className={`inline-flex items-center gap-1.5 transition hover:text-slate-900 ${
+                      reply.likedByUser ? "text-rose-500" : "text-slate-500"
+                    }`}
                   >
-                    {reply.likedByUser ? "Unlike" : "Like"} ({reply.likes})
+                    <HeartIcon filled={reply.likedByUser} />
+                    {reply.likes >= 1 ? <span className="font-medium text-slate-700">{reply.likes}</span> : null}
                   </button>
                   {isReplyOwn ? (
                     <>
@@ -354,6 +370,26 @@ function formatTimeAgo(createdAt) {
   const diffD = Math.floor(diffH / 24);
   if (diffD < 7) return `${diffD}d`;
   return new Date(createdAt).toLocaleDateString();
+}
+
+function HeartIcon({ filled }) {
+  if (filled) {
+    return (
+      <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
+        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09A6.05 6.05 0 0116.5 3C19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 24 24" className="h-4 w-4 stroke-current" fill="none" aria-hidden="true">
+      <path
+        d="M12.1 20.3l-.1.1-.11-.1C7.14 16.04 4 13.18 4 9.85 4 7.24 6 5.25 8.6 5.25c1.48 0 2.9.68 3.8 1.76a4.92 4.92 0 013.8-1.76c2.6 0 4.8 1.99 4.8 4.6 0 3.33-3.14 6.19-7.9 10.45z"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
 }
 
 function AvatarBadge({ value, name, size = "h-9 w-9 text-xs" }) {
