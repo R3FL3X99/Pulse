@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { MediaViewerModal } from "./MediaViewerModal";
 
 export function PostCard({
   post,
@@ -18,6 +19,7 @@ export function PostCard({
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [shareModalOpen, setShareModalOpen] = useState(false);
+  const [mediaViewerOpen, setMediaViewerOpen] = useState(false);
   const [copyLabel, setCopyLabel] = useState("Copy link");
   const menuRef = useRef(null);
 
@@ -79,6 +81,8 @@ export function PostCard({
     { label: "WhatsApp", icon: <WhatsAppIcon /> },
     { label: "X", icon: <XIcon /> },
   ].filter((item) => !item.hidden);
+
+  const mediaType = inferMediaType(post.image);
 
   return (
     <>
@@ -166,7 +170,12 @@ export function PostCard({
 
       <p className="mt-4 text-sm leading-relaxed text-slate-700">{post.content}</p>
 
-      {post.image ? <MediaPreview src={post.image} /> : null}
+      {post.image ? (
+        <MediaPreview
+          src={post.image}
+          onOpen={() => setMediaViewerOpen(true)}
+        />
+      ) : null}
 
       <div className="mt-5 flex items-center justify-between text-xs">
         <div className="flex items-center gap-1">
@@ -224,6 +233,14 @@ export function PostCard({
       </div>
       </article>
 
+      {mediaViewerOpen ? (
+        <MediaViewerModal
+          src={post.image}
+          type={mediaType}
+          onClose={() => setMediaViewerOpen(false)}
+        />
+      ) : null}
+
       {shareModalOpen ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4" onClick={() => setShareModalOpen(false)}>
           <div
@@ -272,12 +289,9 @@ export function PostCard({
   );
 }
 
-function MediaPreview({ src }) {
+function MediaPreview({ src, onOpen }) {
   const isGradient = String(src).startsWith("linear-gradient(");
-  const lower = String(src).toLowerCase();
-  const isVideo =
-    lower.includes("/video/upload/") ||
-    [".mp4", ".mov", ".webm", ".m4v", ".avi"].some((ext) => lower.includes(ext));
+  const isVideo = inferMediaType(src) === "video";
 
   if (isGradient) {
     return <div className="mt-4 h-52 rounded-xl border border-black/15" style={{ background: src }} />;
@@ -285,15 +299,48 @@ function MediaPreview({ src }) {
 
   if (isVideo) {
     return (
-      <video
-        src={src}
-        controls
-        className="mt-4 h-56 w-full rounded-xl border border-black/15 bg-black object-cover"
-      />
+      <button
+        type="button"
+        onClick={(event) => {
+          event.stopPropagation();
+          onOpen?.();
+        }}
+        className="group relative mt-4 w-full overflow-hidden rounded-xl border border-black/15 bg-black"
+        aria-label="Open video"
+      >
+        <div className="aspect-[16/9] w-full">
+          <video
+            src={src}
+            muted
+            playsInline
+            loop
+            className="h-full w-full object-cover opacity-95 transition group-hover:opacity-100"
+          />
+        </div>
+        <span className="pointer-events-none absolute inset-0 grid place-items-center">
+          <span className="grid h-12 w-12 place-items-center rounded-full bg-black/55 text-white ring-1 ring-white/20 transition group-hover:bg-black/70">
+            <PlayIcon />
+          </span>
+        </span>
+      </button>
     );
   }
 
-  return <img src={src} alt="Post media" className="mt-4 h-56 w-full rounded-xl border border-black/15 object-cover" />;
+  return (
+    <button
+      type="button"
+      onClick={(event) => {
+        event.stopPropagation();
+        onOpen?.();
+      }}
+      className="mt-4 w-full overflow-hidden rounded-xl border border-black/15 bg-black/[0.02]"
+      aria-label="Open image"
+    >
+      <div className="aspect-[16/9] w-full">
+        <img src={src} alt="Post media" className="h-full w-full object-cover" />
+      </div>
+    </button>
+  );
 }
 
 function isShareableMediaForStory(imageSource) {
@@ -301,6 +348,25 @@ function isShareableMediaForStory(imageSource) {
   if (!source) return false;
   if (source.startsWith("linear-gradient(")) return false;
   return true;
+}
+
+function inferMediaType(src) {
+  const lower = String(src || "").toLowerCase();
+  if (
+    lower.includes("/video/upload/") ||
+    [".mp4", ".mov", ".webm", ".m4v", ".avi"].some((ext) => lower.includes(ext))
+  ) {
+    return "video";
+  }
+  return "image";
+}
+
+function PlayIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-5 w-5 fill-current" aria-hidden="true">
+      <path d="M9.5 7.7v8.6a.8.8 0 001.2.7l7.4-4.3a.8.8 0 000-1.4l-7.4-4.3a.8.8 0 00-1.2.7z" />
+    </svg>
+  );
 }
 
 function AvatarBadge({ value, name, size = "h-10 w-10" }) {

@@ -37,22 +37,25 @@ export function Sidebar({ activeTab, onTabChange, onLogout }) {
         </div>
       </aside>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-black/10 bg-white/95 px-2 py-1.5 backdrop-blur lg:hidden">
-        <div className="mx-auto flex max-w-md items-center justify-around">
+      <nav className="fixed inset-x-0 bottom-0 z-40 w-full border-t border-black/10 bg-white/95 px-1.5 pt-1.5 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] backdrop-blur lg:hidden">
+        <div className="mx-auto grid w-full max-w-md grid-cols-5 items-center">
           {tabs.map((tab) => {
             const isActive = activeTab === tab;
             return (
               <button
                 key={tab}
                 onClick={() => onTabChange(tab)}
-                className={`flex min-w-[68px] flex-col items-center rounded-xl px-2 py-1.5 text-[11px] font-medium transition ${
-                  isActive
-                    ? "text-black"
-                    : "text-slate-500 hover:text-slate-800"
+                className={`flex flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-1 text-[10px] font-medium transition ${
+                  isActive ? "text-black" : "text-slate-500 hover:text-slate-800"
                 }`}
+                aria-label={tab}
               >
                 <TabIcon tab={tab} active={isActive} />
-                <span className="mt-1">{tab}</span>
+                <span className="sr-only">{tab}</span>
+                <span
+                  aria-hidden="true"
+                  className={`h-1 w-1 rounded-full ${isActive ? "bg-black" : "bg-transparent"}`}
+                />
               </button>
             );
           })}
@@ -63,7 +66,7 @@ export function Sidebar({ activeTab, onTabChange, onLogout }) {
 }
 
 function TabIcon({ tab, active }) {
-  const className = `h-5 w-5 ${active ? "text-black" : "text-slate-500"}`;
+  const className = `h-[18px] w-[18px] ${active ? "text-black" : "text-slate-500"}`;
 
   if (tab === "Home") {
     if (active) {

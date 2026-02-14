@@ -1,5 +1,4 @@
-CREATE DATABASE IF NOT EXISTS pulse_db CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
-USE pulse_db;
+
 
 CREATE TABLE IF NOT EXISTS users (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -149,4 +148,20 @@ CREATE TABLE IF NOT EXISTS password_reset_otps (
   KEY idx_password_reset_active (email, consumed, expires_at),
   KEY idx_password_reset_email_created (email, created_at),
   CONSTRAINT fk_password_reset_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS email_verification_otps (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL,
+  email VARCHAR(190) NOT NULL,
+  otp_hash VARCHAR(128) NOT NULL,
+  attempts INT NOT NULL DEFAULT 0,
+  expires_at DATETIME NOT NULL,
+  consumed TINYINT(1) NOT NULL DEFAULT 0,
+  consumed_at DATETIME NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  KEY idx_email_verify_otp_email (email),
+  KEY idx_email_verify_otp_active (email, consumed, expires_at),
+  KEY idx_email_verify_otp_email_created (email, created_at),
+  CONSTRAINT fk_email_verify_otp_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );

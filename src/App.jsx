@@ -2120,7 +2120,7 @@ function App() {
     return () => window.removeEventListener("online", onOnline);
   }, [handleSendDmMessage, pendingDmQueue]);
   return (
-    <div className="mx-auto flex min-h-screen max-w-[1320px] gap-5 px-3 py-4 md:px-6 md:py-6">
+    <div className="mx-auto flex min-h-screen max-w-[1320px] gap-5 overflow-x-hidden px-3 py-4 md:px-6 md:py-6">
       <Sidebar activeTab={activeTab || "Home"} onTabChange={handleTabChange} onLogout={handleLogout} />
 
       <main className="flex min-h-[calc(100vh-2rem)] flex-1 flex-col rounded-3xl border border-black/10 bg-white p-4 pb-24 shadow-[0_20px_70px_-45px_rgba(0,0,0,0.25)] md:p-6">
