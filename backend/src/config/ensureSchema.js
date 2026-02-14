@@ -15,15 +15,24 @@ async function ensureIndex({ table, name, columns }) {
   }
 }
 
+async function ensureColumn({ table, column, definition }) {
+  const [rows] = await pool.query(
+    `SELECT 1
+     FROM INFORMATION_SCHEMA.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE()
+       AND TABLE_NAME = ?
+       AND COLUMN_NAME = ?
+     LIMIT 1`,
+    [table, column],
+  );
+  if (!rows.length) {
+    await pool.query(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  }
+}
+
 async function ensureSchema() {
   const schemaStatements = [
     "ALTER TABLE users MODIFY COLUMN avatar VARCHAR(255) NOT NULL DEFAULT 'US'",
-    "ALTER TABLE users ADD COLUMN IF NOT EXISTS age INT NULL",
-    "ALTER TABLE users ADD COLUMN IF NOT EXISTS location VARCHAR(120) NULL",
-    "ALTER TABLE users ADD COLUMN IF NOT EXISTS website VARCHAR(255) NULL",
-    "ALTER TABLE users ADD COLUMN IF NOT EXISTS email_verified TINYINT(1) NOT NULL DEFAULT 0",
-    "ALTER TABLE users ADD COLUMN IF NOT EXISTS failed_login_attempts INT NOT NULL DEFAULT 0",
-    "ALTER TABLE users ADD COLUMN IF NOT EXISTS locked_until DATETIME NULL",
     `CREATE TABLE IF NOT EXISTS stories (
       id INT AUTO_INCREMENT PRIMARY KEY,
       user_id INT NOT NULL,
@@ -106,15 +115,41 @@ async function ensureSchema() {
       KEY idx_password_reset_active (email, consumed, expires_at),
       CONSTRAINT fk_password_reset_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     )`,
-    "ALTER TABLE conversation_participants ADD COLUMN IF NOT EXISTS pinned TINYINT(1) NOT NULL DEFAULT 0",
-    "ALTER TABLE conversation_participants ADD COLUMN IF NOT EXISTS archived TINYINT(1) NOT NULL DEFAULT 0",
+    `CREATE TABLE IF NOT EXISTS email_verification_otps (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      user_id INT NOT NULL,
+      email VARCHAR(190) NOT NULL,
+      otp_hash VARCHAR(128) NOT NULL,
+      attempts INT NOT NULL DEFAULT 0,
+      expires_at DATETIME NOT NULL,
+      consumed TINYINT(1) NOT NULL DEFAULT 0,
+      consumed_at DATETIME NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      KEY idx_email_verify_otp_email (email),
+      KEY idx_email_verify_otp_active (email, consumed, expires_at),
+      CONSTRAINT fk_email_verify_otp_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    )`,
     "ALTER TABLE messages MODIFY COLUMN content TEXT NULL",
-    "ALTER TABLE messages ADD COLUMN IF NOT EXISTS media_url TEXT NULL",
-    "ALTER TABLE messages ADD COLUMN IF NOT EXISTS media_type VARCHAR(20) NULL",
   ];
 
   for (const statement of schemaStatements) {
     await pool.query(statement);
+  }
+
+  const columns = [
+    { table: "users", column: "age", definition: "INT NULL" },
+    { table: "users", column: "location", definition: "VARCHAR(120) NULL" },
+    { table: "users", column: "website", definition: "VARCHAR(255) NULL" },
+    { table: "users", column: "email_verified", definition: "TINYINT(1) NOT NULL DEFAULT 0" },
+    { table: "users", column: "failed_login_attempts", definition: "INT NOT NULL DEFAULT 0" },
+    { table: "users", column: "locked_until", definition: "DATETIME NULL" },
+    { table: "conversation_participants", column: "pinned", definition: "TINYINT(1) NOT NULL DEFAULT 0" },
+    { table: "conversation_participants", column: "archived", definition: "TINYINT(1) NOT NULL DEFAULT 0" },
+    { table: "messages", column: "media_url", definition: "TEXT NULL" },
+    { table: "messages", column: "media_type", definition: "VARCHAR(20) NULL" },
+  ];
+  for (const columnConfig of columns) {
+    await ensureColumn(columnConfig);
   }
 
   const indexes = [
@@ -139,6 +174,7 @@ async function ensureSchema() {
       columns: "conversation_id, sender_id, seen_at",
     },
     { table: "password_reset_otps", name: "idx_password_reset_email_created", columns: "email, created_at" },
+    { table: "email_verification_otps", name: "idx_email_verify_otp_email_created", columns: "email, created_at" },
   ];
 
   for (const indexConfig of indexes) {
