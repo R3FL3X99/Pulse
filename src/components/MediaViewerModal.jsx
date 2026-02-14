@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 
 export function MediaViewerModal({ src, type, onClose }) {
   const [zoomed, setZoomed] = useState(false);
@@ -14,6 +15,15 @@ export function MediaViewerModal({ src, type, onClose }) {
     previouslyFocusedRef.current = document.activeElement;
     closeBtnRef.current?.focus?.();
 
+    // Lock background scroll while modal is open.
+    const prevOverflow = document.body.style.overflow;
+    const prevPaddingRight = document.body.style.paddingRight;
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+    document.body.style.overflow = "hidden";
+    if (scrollbarWidth > 0) {
+      document.body.style.paddingRight = `${scrollbarWidth}px`;
+    }
+
     const onKeyDown = (event) => {
       if (event.key === "Escape") onClose?.();
     };
@@ -21,6 +31,8 @@ export function MediaViewerModal({ src, type, onClose }) {
     document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = prevOverflow;
+      document.body.style.paddingRight = prevPaddingRight;
       previouslyFocusedRef.current?.focus?.();
     };
   }, [onClose]);
@@ -36,9 +48,9 @@ export function MediaViewerModal({ src, type, onClose }) {
     }
   };
 
-  return (
+  const modal = (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-4"
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 p-4"
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -83,6 +95,9 @@ export function MediaViewerModal({ src, type, onClose }) {
       </div>
     </div>
   );
+
+  // Render into document.body so `position: fixed` is never affected by transformed ancestors.
+  return createPortal(modal, document.body);
 }
 
 function CloseIcon() {
