@@ -222,7 +222,10 @@ function CommentItem({
       )}
 
       <div className="mt-2 flex items-center gap-3 text-xs text-slate-500">
-        <button onClick={onToggleCommentLike} className="hover:text-slate-900">
+        <button
+          onClick={() => onToggleCommentLike?.(comment.id)}
+          className="hover:text-slate-900"
+        >
           {comment.likedByUser ? "Unlike" : "Like"} ({comment.likes})
         </button>
         <button
