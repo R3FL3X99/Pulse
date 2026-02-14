@@ -242,7 +242,7 @@ export function PostCard({
       ) : null}
 
       {shareModalOpen ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4" onClick={() => setShareModalOpen(false)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setShareModalOpen(false)}>
           <div
             className="w-full max-w-sm rounded-2xl border border-black/10 bg-white p-5 shadow-[0_30px_80px_-40px_rgba(0,0,0,0.45)]"
             onClick={(event) => event.stopPropagation()}
