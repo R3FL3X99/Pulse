@@ -16,6 +16,7 @@ import { createComment, createPost, fetchFeed, fetchPostComments, uploadMedia } 
 import { createStory, fetchStories, markStorySeen } from "./api/storyApi";
 import { blockUser, fetchBlocks, unblockUser } from "./api/blockApi";
 import { fetchFollows, followUser, unfollowUser } from "./api/followApi";
+import { formatTimeAgo } from "./utils/time";
 import {
   deleteConversation,
   fetchConversationMessages,
@@ -65,15 +66,17 @@ function normalizeComment(comment) {
 }
 
 function normalizePost(post) {
+  const createdAt = post.createdAt || post.created_at || (post.time ? parseRelativeTime(post.time) : new Date().toISOString());
   return {
     ...post,
     authorId: String(post.authorId ?? post.user_id ?? post.userId ?? post.username ?? post.id),
+    createdAt,
     likes: post.likes || post.likes_count || 0,
     comments: post.comments || post.comments_count || 0,
     shares: post.shares || post.shares_count || 0,
     saves: post.saves || post.saves_count || 0,
     reposts: post.reposts || post.reposts_count || 0,
-    time: post.time || parseRelativeTimeFromIso(post.created_at || post.createdAt),
+    time: formatTimeAgo(createdAt),
     image: post.image || "",
     bookmarked: Boolean(post.bookmarked),
     liked: Boolean(post.liked),
@@ -82,20 +85,6 @@ function normalizePost(post) {
     reposted: Boolean(post.reposted),
     commentsList: (post.commentsList || []).map((comment) => normalizeComment(comment)),
   };
-}
-
-function parseRelativeTimeFromIso(isoValue) {
-  if (!isoValue) return "now";
-  const time = new Date(isoValue).getTime();
-  if (!time) return "now";
-  const diffMs = Date.now() - time;
-  const diffMin = Math.floor(diffMs / 60000);
-  if (diffMin < 1) return "now";
-  if (diffMin < 60) return `${diffMin}m ago`;
-  const diffH = Math.floor(diffMin / 60);
-  if (diffH < 24) return `${diffH}h ago`;
-  const diffD = Math.floor(diffH / 24);
-  return `${diffD}d ago`;
 }
 
 function normalizeStoryItem(item) {

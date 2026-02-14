@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { MediaViewerModal } from "./MediaViewerModal";
+import { formatTimeAgo } from "../utils/time";
 
 export function PostCard({
   post,
@@ -83,6 +84,7 @@ export function PostCard({
   ].filter((item) => !item.hidden);
 
   const mediaType = inferMediaType(post.image);
+  const postTimeLabel = formatTimeAgo(post.createdAt || post.created_at || post.time);
 
   return (
     <>
@@ -111,7 +113,7 @@ export function PostCard({
             <p className="flex items-center gap-1.5 text-xs text-slate-500">
               <span>{post.username}</span>
               <SeparatorDot />
-              <span>{post.time}</span>
+              <span>{postTimeLabel}</span>
               {isFollowing ? (
                 <>
                   <SeparatorDot />
