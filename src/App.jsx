@@ -2144,6 +2144,7 @@ function App() {
                 onToggleBlock={handleToggleBlock}
                 canBlock={!isOwnAuthor(activePost)}
                 onAddComment={handleComment}
+                canComment={canInteractWithUser(activePost)}
                 onToggleCommentLike={handleToggleCommentLike}
                 onReplyComment={handleReplyComment}
                 onEditComment={handleEditComment}

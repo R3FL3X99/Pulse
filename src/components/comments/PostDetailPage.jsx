@@ -17,6 +17,7 @@ export function PostDetailPage({
   isBlocked,
   onToggleBlock,
   onAddComment,
+  canComment = true,
   onToggleCommentLike,
   onReplyComment,
   onEditComment,
@@ -29,7 +30,7 @@ export function PostDetailPage({
 
   const submitNewComment = async () => {
     const text = newComment.trim();
-    if (!text) return;
+    if (!canComment || !text) return;
     const created = await onAddComment(post.id, text);
     if (created) setNewComment("");
   };
@@ -50,7 +51,7 @@ export function PostDetailPage({
 
   return (
     <section className="flex min-h-[calc(100vh-7rem)] flex-col">
-      <div className="space-y-4 pb-24 md:pb-0">
+      <div className="space-y-4 pb-[calc(env(safe-area-inset-bottom)+10rem)] md:pb-0">
         <div className="rounded-2xl border border-black/10 bg-white p-4">
           <button
             onClick={onBack}
@@ -105,31 +106,48 @@ export function PostDetailPage({
                 />
               ))
             ) : (
-              <p className="text-sm text-slate-600">No comments yet.</p>
+              <p className="text-sm text-slate-600">No comments yet. Be the first to comment.</p>
             )}
           </div>
         </div>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-black/10 bg-white/95 px-4 py-3 shadow-[0_-12px_30px_-20px_rgba(0,0,0,0.35)] backdrop-blur md:static md:mt-4 md:rounded-2xl md:border md:shadow-none">
+      <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+4.25rem)] z-30 border-t border-black/10 bg-white/95 px-4 py-3 shadow-[0_-12px_30px_-20px_rgba(0,0,0,0.35)] backdrop-blur md:static md:mt-4 md:rounded-2xl md:border md:shadow-none">
         <div className="mx-auto flex max-w-3xl items-center gap-3">
           <AvatarBadge value={currentUser.avatar} name={currentUser.name} size="h-9 w-9 text-xs" />
           <input
             type="text"
             value={newComment}
             onChange={(event) => setNewComment(event.target.value)}
-            placeholder="Add a comment"
-            className="h-10 flex-1 rounded-xl border border-black/15 bg-slate-50 px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-500 focus:border-black/50 focus:ring-2 focus:ring-black/10"
+            onKeyDown={(event) => {
+              if (event.key === "Enter") submitNewComment();
+            }}
+            placeholder="Add a comment..."
+            disabled={!canComment}
+            className="h-10 flex-1 rounded-xl border border-black/15 bg-slate-50 px-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-500 focus:border-black/50 focus:ring-2 focus:ring-black/10 disabled:cursor-not-allowed disabled:bg-black/[0.03] disabled:text-slate-500"
           />
           <button
             onClick={submitNewComment}
-            className="shrink-0 rounded-lg bg-black px-3 py-2 text-xs font-semibold text-white transition hover:bg-slate-800"
+            disabled={!canComment || !newComment.trim()}
+            aria-label="Send comment"
+            className="shrink-0 rounded-lg bg-black px-3 py-2 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-black/20"
           >
-            Post
+            <SendIcon />
           </button>
         </div>
+        {!canComment ? (
+          <p className="mx-auto mt-2 max-w-3xl text-xs text-slate-600">You can’t comment on this post.</p>
+        ) : null}
       </div>
     </section>
+  );
+}
+
+function SendIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-4.5 w-4.5 fill-current" aria-hidden="true">
+      <path d="M3.4 10.7l16.5-7.1c.7-.3 1.4.4 1.1 1.1L13.9 21.2c-.3.7-1.3.7-1.6 0l-2.8-6.1-6.1-2.8c-.7-.3-.7-1.3 0-1.6zm7 3.2l2 4.4 4.9-11.5-11.5 4.9 4.6 2.2z" />
+    </svg>
   );
 }
 
