@@ -32,7 +32,14 @@ import {
 import { createSocketClient } from "./api/socket";
 
 function parseRelativeTime(relative = "") {
-  const match = String(relative).match(/(\d+)\s*([mhd])/i);
+  const raw = String(relative || "").trim();
+  if (!raw) return new Date().toISOString();
+
+  // If the backend already provided an absolute timestamp (ISO, RFC, etc), use it.
+  const absolute = Date.parse(raw);
+  if (!Number.isNaN(absolute)) return new Date(absolute).toISOString();
+
+  const match = raw.match(/(\d+)\s*([mhd])/i);
   if (!match) return new Date().toISOString();
   const amount = Number(match[1]);
   const unit = match[2].toLowerCase();

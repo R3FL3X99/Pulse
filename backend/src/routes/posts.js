@@ -61,13 +61,14 @@ router.get("/feed", authRequired, async (req, res) => {
     return res.json({
       posts: rows.map((row) => ({
         id: row.id,
+        userId: row.user_id,
         content: row.content,
         image: row.image || "",
         likes: row.likes_count,
         comments: row.comments_count,
         shares: row.shares_count,
         saves: row.saves_count,
-        time: new Date(row.created_at).toISOString(),
+        createdAt: row.created_at,
         name: row.name,
         username: row.username,
         avatar: row.avatar,
@@ -99,8 +100,14 @@ router.post("/", authRequired, async (req, res) => {
       [req.user.id, safeContent, safeImage],
     );
 
+    const [rows] = await pool.query(
+      "SELECT created_at FROM posts WHERE id = ? LIMIT 1",
+      [insertResult.insertId],
+    );
+
     return res.status(201).json({
       id: insertResult.insertId,
+      createdAt: rows[0]?.created_at || new Date().toISOString(),
       message: "Post created.",
     });
   } catch (error) {
