@@ -131,20 +131,20 @@ export function ExploreTab({
                 return (
                   <div
                     key={person.id || person.username}
-                    className="flex items-center justify-between rounded-xl border border-black/10 bg-black/[0.03] px-3 py-2.5"
+                    className="flex items-center justify-between gap-3 rounded-xl border border-black/10 bg-black/[0.03] px-3 py-2.5"
                   >
                     <button
                       type="button"
                       onClick={() => onOpenProfile?.(person)}
-                      className="flex items-center gap-2.5 text-left transition hover:opacity-85"
+                      className="flex min-w-0 flex-1 items-center gap-2.5 text-left transition hover:opacity-85"
                     >
                       <Avatar value={person.avatar} name={person.name} />
-                      <div>
-                        <p className="text-sm font-medium text-slate-900">{person.name}</p>
-                        <p className="text-xs text-slate-500">{person.username}</p>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-slate-900">{person.name}</p>
+                        <p className="truncate text-xs text-slate-500">{person.username}</p>
                       </div>
                     </button>
-                    <div className="flex items-center gap-2">
+                    <div className="flex shrink-0 items-center gap-2">
                       <button
                         type="button"
                         onClick={() => onToggleBlock?.(person)}

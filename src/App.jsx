@@ -695,7 +695,7 @@ function App() {
       const rows = await fetchFollows(token);
       setFollowRelationships(rows.map((row) => normalizeFollowRelationship(row)));
     } catch {
-      setFollowRelationships([]);
+      // Keep last-known follow state if backend is temporarily unavailable.
     }
   }, [token]);
   const loadDmData = useCallback(async () => {
@@ -1128,7 +1128,9 @@ function App() {
     const followerKey = currentUserId || "me";
     const followingUsername = String(authorRef?.username || "").trim();
     let didFollow = false;
+    let previousSnapshot = null;
     setFollowRelationships((current) => {
+      previousSnapshot = current;
       const exists = current.some(
         (entry) => currentFollowerKeys.has(String(entry.followerId || "")) && String(entry.followingId) === safeAuthorId,
       );
@@ -1167,14 +1169,20 @@ function App() {
           await unfollowUser(numericId, token);
         }
       }
-      if (feedTab === "Following") {
-        await loadFeed();
-      }
-    } catch {
+
+      // Always resync with backend so counts + suggestions remain consistent.
       await loadFollows();
       if (feedTab === "Following") {
         await loadFeed();
       }
+    } catch {
+      if (previousSnapshot) {
+        setFollowRelationships(previousSnapshot);
+      }
+      if (feedTab === "Following") {
+        await loadFeed();
+      }
+      throw new Error("Could not update follow. Please try again.");
     }
   }, [canInteractWithUser, currentFollowerKeys, currentUserId, feedTab, loadFeed, loadFollows, token]);
 
