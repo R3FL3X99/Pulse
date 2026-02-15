@@ -233,6 +233,7 @@ function App() {
   const [dmConversations, setDmConversations] = useState([]);
   const [dmMessages, setDmMessages] = useState([]);
   const [activeDmConversationId, setActiveDmConversationId] = useState("");
+  const [dmLoading, setDmLoading] = useState(false);
   const [dmTypingByConversation, setDmTypingByConversation] = useState({});
   const [pendingDmQueue, setPendingDmQueue] = useState([]);
   const [feedError, setFeedError] = useState("");
@@ -682,10 +683,12 @@ function App() {
     }
   }, [token]);
   const loadDmData = useCallback(async () => {
+    setDmLoading(true);
     if (!token) {
       setDmConversations([]);
       setDmMessages([]);
       setActiveDmConversationId("");
+      setDmLoading(false);
       return;
     }
 
@@ -707,6 +710,8 @@ function App() {
       setDmConversations([]);
       setDmMessages([]);
       setActiveDmConversationId("");
+    } finally {
+      setDmLoading(false);
     }
   }, [token]);
 
@@ -2165,6 +2170,7 @@ function App() {
             />
           ) : activeTab === "Messages" ? (
             <MessagesTab
+              loading={dmLoading}
               conversations={dmConversationItems}
               messages={dmMessagesByConversation}
               activeConversationId={activeDmConversationId}

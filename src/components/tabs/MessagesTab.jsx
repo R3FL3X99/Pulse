@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 export function MessagesTab({
+  loading = false,
   conversations,
   messages,
   activeConversationId,
@@ -38,6 +39,8 @@ export function MessagesTab({
       return hay.includes(needle);
     });
   }, [conversations, query]);
+
+  const skeletonRows = useMemo(() => Array.from({ length: 8 }).map((_, idx) => idx), []);
 
   const selectedConversation = useMemo(
     () =>
@@ -149,7 +152,23 @@ export function MessagesTab({
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto">
-              {filteredConversations.length ? (
+              {loading ? (
+                <div className="px-4 py-4">
+                  <div className="h-10 w-full animate-pulse rounded-xl bg-black/10" />
+                  <div className="mt-4 space-y-3">
+                    {skeletonRows.map((row) => (
+                      <div key={row} className="flex items-center gap-3 rounded-xl border border-black/5 px-2 py-2.5">
+                        <div className="h-10 w-10 animate-pulse rounded-full bg-black/10" />
+                        <div className="min-w-0 flex-1">
+                          <div className="h-3 w-32 animate-pulse rounded bg-black/10" />
+                          <div className="mt-2 h-3 w-52 max-w-full animate-pulse rounded bg-black/10" />
+                        </div>
+                        <div className="h-3 w-10 animate-pulse rounded bg-black/10" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : filteredConversations.length ? (
                 filteredConversations.map((conversation) => {
                   const isActive = selectedConversation?.id === conversation.id;
                   return (
@@ -230,7 +249,34 @@ export function MessagesTab({
           </aside>
 
           <section className={`${showMobileThread ? "flex" : "hidden"} min-h-0 h-full flex-col md:flex`}>
-            {selectedConversation ? (
+            {loading ? (
+              <div className="flex h-full flex-col">
+                <header className="flex items-center justify-between border-b border-black/10 px-4 py-3">
+                  <div className="flex items-center gap-3">
+                    <div className="h-9 w-9 animate-pulse rounded-full bg-black/10" />
+                    <div>
+                      <div className="h-3 w-32 animate-pulse rounded bg-black/10" />
+                      <div className="mt-2 h-3 w-24 animate-pulse rounded bg-black/10" />
+                    </div>
+                  </div>
+                  <div className="h-8 w-8 animate-pulse rounded-full bg-black/10" />
+                </header>
+                <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50/70 px-4 py-4">
+                  {[0, 1, 2, 3, 4].map((idx) => (
+                    <div key={idx} className={`flex ${idx % 2 === 0 ? "justify-start" : "justify-end"}`}>
+                      <div className="h-10 w-56 max-w-[84%] animate-pulse rounded-2xl bg-black/10" />
+                    </div>
+                  ))}
+                </div>
+                <footer className="border-t border-black/10 px-3 py-3">
+                  <div className="flex items-center gap-2">
+                    <div className="h-10 w-10 animate-pulse rounded-xl bg-black/10" />
+                    <div className="h-10 flex-1 animate-pulse rounded-xl bg-black/10" />
+                    <div className="h-10 w-20 animate-pulse rounded-xl bg-black/10" />
+                  </div>
+                </footer>
+              </div>
+            ) : selectedConversation ? (
               <>
                 <header className="relative flex items-center justify-between border-b border-black/10 px-4 py-3">
                   <div className="flex items-center gap-3">
