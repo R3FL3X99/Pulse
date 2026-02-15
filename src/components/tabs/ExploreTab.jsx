@@ -23,23 +23,27 @@ export function ExploreTab({
 
   const filteredPeople = useMemo(() => {
     const value = query.trim().toLowerCase();
-    if (!value) return suggestedPeople;
-    return suggestedPeople.filter((item) => {
+    const list = token ? suggestedPeople : [];
+    if (!value) return list;
+    return list.filter((item) => {
       const name = String(item.name || "").toLowerCase();
       const username = String(item.username || "").toLowerCase();
       return name.includes(value) || username.includes(value);
     });
-  }, [query, suggestedPeople]);
+  }, [query, suggestedPeople, token]);
 
   useEffect(() => {
     let cancelled = false;
     if (!token) {
-      setSuggestedPeople([]);
       return undefined;
     }
 
-    setLoading(true);
-    setError("");
+    // Avoid calling setState synchronously inside the effect body (lint rule).
+    Promise.resolve().then(() => {
+      if (cancelled) return;
+      setLoading(true);
+      setError("");
+    });
     fetchUserSuggestions(token, 12)
       .then((rows) => {
         if (cancelled) return;

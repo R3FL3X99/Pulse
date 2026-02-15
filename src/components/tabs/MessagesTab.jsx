@@ -33,6 +33,7 @@ export function MessagesTab({
   const [attachmentFile, setAttachmentFile] = useState(null);
   const [attachmentPreviewUrl, setAttachmentPreviewUrl] = useState("");
   const [mediaViewer, setMediaViewer] = useState({ open: false, src: "", type: "image" });
+  const lastMarkedReadRef = useRef("");
 
   const filteredConversations = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -727,4 +728,3 @@ function CloseIcon() {
     </svg>
   );
 }
-  const lastMarkedReadRef = useRef("");
