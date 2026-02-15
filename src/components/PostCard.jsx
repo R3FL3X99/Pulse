@@ -237,6 +237,7 @@ export function PostCard({
 
       {mediaViewerOpen ? (
         <MediaViewerModal
+          key={post.image || String(post.id)}
           src={post.image}
           type={mediaType}
           onClose={() => setMediaViewerOpen(false)}

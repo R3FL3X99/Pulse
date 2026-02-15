@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { MediaViewerModal } from "../MediaViewerModal";
 
 export function MessagesTab({
   loading = false,
@@ -30,6 +31,7 @@ export function MessagesTab({
   const [menuOpen, setMenuOpen] = useState(false);
   const [attachmentFile, setAttachmentFile] = useState(null);
   const [attachmentPreviewUrl, setAttachmentPreviewUrl] = useState("");
+  const [mediaViewer, setMediaViewer] = useState({ open: false, src: "", type: "image" });
 
   const filteredConversations = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -97,6 +99,10 @@ export function MessagesTab({
       setAttachmentFile(null);
       setAttachmentPreviewUrl("");
     }
+  };
+
+  const openMediaViewer = (src, type) => {
+    setMediaViewer({ open: true, src: String(src || ""), type: type === "video" ? "video" : "image" });
   };
   const handleComposeSearch = async (value) => {
     setComposeQuery(value);
@@ -373,7 +379,11 @@ export function MessagesTab({
                           >
                             {message.text ? <p>{message.text}</p> : null}
                             {message.mediaUrl ? (
-                              <MessageMedia mediaUrl={message.mediaUrl} mediaType={message.mediaType} />
+                              <MessageMedia
+                                mediaUrl={message.mediaUrl}
+                                mediaType={message.mediaType}
+                                onOpen={openMediaViewer}
+                              />
                             ) : null}
                             <p className={`mt-1 text-[10px] ${own ? "text-white/75" : "text-slate-500"} flex items-center gap-1.5`}>
                               <span>{formatMessageTime(message.createdAt)}</span>
@@ -544,6 +554,15 @@ export function MessagesTab({
           </div>
         </div>
       ) : null}
+
+      {mediaViewer.open ? (
+        <MediaViewerModal
+          key={mediaViewer.src}
+          src={mediaViewer.src}
+          type={mediaViewer.type}
+          onClose={() => setMediaViewer({ open: false, src: "", type: "image" })}
+        />
+      ) : null}
     </section>
   );
 }
@@ -621,7 +640,7 @@ function formatMessageStatus(message) {
   return "Delivered";
 }
 
-function MessageMedia({ mediaUrl, mediaType }) {
+function MessageMedia({ mediaUrl, mediaType, onOpen }) {
   if (!mediaUrl) return null;
   const isVideo = mediaType === "video";
   if (isVideo) {
@@ -634,11 +653,22 @@ function MessageMedia({ mediaUrl, mediaType }) {
     );
   }
   return (
-    <img
-      src={mediaUrl}
-      alt="Message attachment"
-      className="mt-2 h-52 w-full rounded-xl border border-black/15 object-cover"
-    />
+    <button
+      type="button"
+      onClick={(event) => {
+        event.stopPropagation();
+        onOpen?.(mediaUrl, "image");
+      }}
+      className="mt-2 block w-full overflow-hidden rounded-xl border border-black/15"
+      aria-label="Open image"
+    >
+      <img
+        src={mediaUrl}
+        alt="Message attachment"
+        className="h-52 w-full object-cover"
+        draggable="false"
+      />
+    </button>
   );
 }
 
