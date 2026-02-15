@@ -1551,20 +1551,12 @@ function App() {
       if (token && isPersistedConversationId(safeConversationId)) {
         try {
           await markConversationRead(Number(safeConversationId), token);
-          const rows = await fetchConversationMessages(safeConversationId, token);
-          setDmMessages((current) => {
-            const other = current.filter(
-              (item) => String(item.conversationId) !== safeConversationId,
-            );
-            return [...other, ...rows.map((row) => normalizeDmMessage(row))];
-          });
-          await loadDmData();
         } catch {
           // Keep optimistic read state.
         }
       }
     },
-    [loadDmData, markConversationReadInState, token],
+    [markConversationReadInState, token],
   );
   const handleSendDmMessage = useCallback(
     async (conversationId, payloadInput) => {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { MediaViewerModal } from "../MediaViewerModal";
 
 export function MessagesTab({
@@ -52,6 +52,7 @@ export function MessagesTab({
       null,
     [activeConversationId, filteredConversations],
   );
+  const selectedConversationId = selectedConversation?.id || "";
   const selectedMessages = useMemo(() => {
     if (!selectedConversation) return [];
     return (messages[selectedConversation.id] || [])
@@ -84,9 +85,12 @@ export function MessagesTab({
     [attachmentPreviewUrl],
   );
   useEffect(() => {
-    if (!selectedConversation) return;
-    onMarkConversationRead?.(selectedConversation.id);
-  }, [onMarkConversationRead, selectedConversation]);
+    if (!selectedConversationId) return;
+    // Prevent an effect loop caused by conversation object identity changing on each render.
+    if (lastMarkedReadRef.current === selectedConversationId) return;
+    lastMarkedReadRef.current = selectedConversationId;
+    onMarkConversationRead?.(selectedConversationId);
+  }, [onMarkConversationRead, selectedConversationId]);
 
   const submitMessage = async () => {
     const text = composerValue.trim();
@@ -481,7 +485,7 @@ export function MessagesTab({
                             submitMessage();
                           }
                         }}
-                        onFocus={() => onMarkConversationRead?.(selectedConversation.id)}
+                        onFocus={() => onMarkConversationRead?.(selectedConversationId)}
                         onInput={() => onTyping?.(selectedConversation.id, true)}
                         onBlur={() => onTyping?.(selectedConversation.id, false)}
                         placeholder="Start a new message"
@@ -723,3 +727,4 @@ function CloseIcon() {
     </svg>
   );
 }
+  const lastMarkedReadRef = useRef("");
