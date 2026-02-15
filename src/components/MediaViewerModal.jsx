@@ -292,13 +292,6 @@ export function MediaViewerModal({ src, type, onClose }) {
           </div>
         )}
 
-        <p className="mt-3 text-center text-xs text-white/70">
-          {safeType === "video"
-            ? "Tap outside to close."
-            : isZoomed
-              ? "Double-tap to reset. Drag to pan."
-              : "Double-tap to zoom. Tap outside to close."}
-        </p>
       </div>
     </div>
   );
@@ -314,4 +307,3 @@ function CloseIcon() {
     </svg>
   );
 }
-

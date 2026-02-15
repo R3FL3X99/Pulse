@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useParams } from "react-router-dom";
 import { ProtectedRoute } from "./components/auth/ProtectedRoute";
 import App from "./App";
 import { useAuth } from "./hooks/useAuth";
@@ -7,6 +7,12 @@ import { LoginPage } from "./pages/LoginPage";
 import { RegisterPage } from "./pages/RegisterPage";
 import { ResetPasswordPage } from "./pages/ResetPasswordPage";
 import { VerifyEmailOtpPage } from "./pages/VerifyEmailOtpPage";
+
+function AppRouteWrapper() {
+  const { tab, postId } = useParams();
+  // Force a remount on tab/post changes to avoid "stuck" renders after Messages on some devices.
+  return <App key={`${tab || ""}:${postId || ""}`} />;
+}
 
 export function AppRoutes() {
   const { isAuthenticated, isBootstrapping } = useAuth();
@@ -44,9 +50,9 @@ export function AppRoutes() {
       <Route path="/verify-email" element={<VerifyEmailOtpPage />} />
 
       <Route element={<ProtectedRoute />}>
-        <Route path="/app/:tab" element={<App />} />
-        <Route path="/app/:tab/comments/:postId" element={<App />} />
-        <Route path="/app/:tab/post/:postId" element={<App />} />
+        <Route path="/app/:tab" element={<AppRouteWrapper />} />
+        <Route path="/app/:tab/comments/:postId" element={<AppRouteWrapper />} />
+        <Route path="/app/:tab/post/:postId" element={<AppRouteWrapper />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

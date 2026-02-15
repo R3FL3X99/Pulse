@@ -122,7 +122,7 @@ export function ExploreTab({
               </div>
             ) : filteredPeople.length ? (
               filteredPeople.map((person) => {
-                const following = isFollowingAuthor?.(person.username);
+                const following = isFollowingAuthor?.(person);
                 const canInteract = canInteractWithUser?.(person) ?? true;
                 return (
                   <div
