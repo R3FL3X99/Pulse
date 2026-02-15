@@ -248,7 +248,15 @@ function App() {
   const socketRef = useRef(null);
   const joinedConversationRef = useRef("");
   const activeDmConversationRef = useRef("");
-  const activeTab = routeToTab[(tab || "home").toLowerCase()];
+  const routeTabKey = useMemo(() => {
+    // Some devices/browsers have shown a "URL changes but UI stays on Messages" bug.
+    // Using `location.pathname` as the source of truth keeps tab rendering in sync.
+    const parts = String(location.pathname || "").split("/").filter(Boolean);
+    const appIndex = parts.indexOf("app");
+    const fromPath = appIndex >= 0 ? parts[appIndex + 1] : "";
+    return String(fromPath || tab || "home").toLowerCase();
+  }, [location.pathname, tab]);
+  const activeTab = routeToTab[routeTabKey] || "Home";
   const searchParams = useMemo(() => new URLSearchParams(location.search), [location.search]);
   const selectedProfileKey = searchParams.get("profile");
 
@@ -1851,12 +1859,11 @@ function App() {
   );
 
   useEffect(() => {
-    if (!activeTab) {
+    // `activeTab` always resolves to a valid tab; keep the effect as a guard for invalid routes.
+    if (!routeToTab[routeTabKey]) {
       navigate("/app/home", { replace: true });
-      return undefined;
     }
-    return undefined;
-  }, [activeTab, navigate]);
+  }, [navigate, routeTabKey]);
 
   useEffect(() => {
     let cancelled = false;
