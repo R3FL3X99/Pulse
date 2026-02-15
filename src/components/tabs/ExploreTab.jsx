@@ -16,6 +16,8 @@ export function ExploreTab({
   const [error, setError] = useState("");
   const [followPendingIds, setFollowPendingIds] = useState(() => new Set());
   const [followError, setFollowError] = useState("");
+  const [blockPendingIds, setBlockPendingIds] = useState(() => new Set());
+  const [blockError, setBlockError] = useState("");
 
   const filteredTopics = useMemo(() => {
     const value = query.trim().toLowerCase();
@@ -86,8 +88,32 @@ export function ExploreTab({
     }
   };
 
+  const toggleBlockSafe = async (person) => {
+    const idKey = String(person?.id || person?.username || "");
+    if (!idKey) return;
+    if (blockPendingIds.has(idKey)) return;
+
+    setBlockError("");
+    setBlockPendingIds((current) => new Set([...Array.from(current), idKey]));
+    try {
+      await onToggleBlock?.(person);
+      // If block succeeded, remove from suggestions list to avoid confusion.
+      setSuggestedPeople((current) =>
+        current.filter((entry) => String(entry?.id || entry?.username || "") !== idKey),
+      );
+    } catch (err) {
+      setBlockError(err?.message || "Could not update block. Try again.");
+    } finally {
+      setBlockPendingIds((current) => {
+        const next = new Set(current);
+        next.delete(idKey);
+        return next;
+      });
+    }
+  };
+
   return (
-    <section className="mt-2 w-full space-y-4">
+    <section className="mt-2 w-full space-y-4 overflow-x-hidden">
       <div className="rounded-2xl border border-black/10 bg-white p-4">
         <label className="block">
           <span className="mb-2 block text-xs uppercase tracking-[0.18em] text-slate-500">
@@ -133,6 +159,11 @@ export function ExploreTab({
                 {followError}
               </div>
             ) : null}
+            {blockError ? (
+              <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                {blockError}
+              </div>
+            ) : null}
             {loading ? (
               Array.from({ length: 6 }).map((_, idx) => (
                 <div key={idx} className="flex items-center justify-between rounded-xl border border-black/10 bg-black/[0.03] px-3 py-2.5">
@@ -176,10 +207,13 @@ export function ExploreTab({
                     <div className="flex shrink-0 items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => onToggleBlock?.(person)}
-                        className="rounded-full border border-black/15 px-3 py-1 text-xs font-medium text-slate-700 transition hover:border-black/35 hover:text-slate-900"
+                        onClick={() => toggleBlockSafe(person)}
+                        disabled={pendingKey ? blockPendingIds.has(pendingKey) : false}
+                        className={`rounded-full border border-black/15 px-3 py-1 text-xs font-medium text-slate-700 transition hover:border-black/35 hover:text-slate-900 ${
+                          pendingKey && blockPendingIds.has(pendingKey) ? "cursor-not-allowed opacity-50" : ""
+                        }`}
                       >
-                        Block
+                        {pendingKey && blockPendingIds.has(pendingKey) ? "..." : "Block"}
                       </button>
                       <button
                         type="button"

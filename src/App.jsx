@@ -1175,14 +1175,14 @@ function App() {
       if (feedTab === "Following") {
         await loadFeed();
       }
-    } catch {
+    } catch (error) {
       if (previousSnapshot) {
         setFollowRelationships(previousSnapshot);
       }
       if (feedTab === "Following") {
         await loadFeed();
       }
-      throw new Error("Could not update follow. Please try again.");
+      throw new Error(error?.message || "Could not update follow. Please try again.");
     }
   }, [canInteractWithUser, currentFollowerKeys, currentUserId, feedTab, loadFeed, loadFollows, token]);
 
@@ -1219,8 +1219,10 @@ function App() {
     if (!safeBlockedId || safeBlockedId === "me") return;
     const nextBlockedKeys = new Set(extractUserKeys(userRef));
     let didBlock = false;
+    let previousBlocksSnapshot = null;
 
     setBlockRelationships((current) => {
+      previousBlocksSnapshot = current;
       const exists = current.some(
         (entry) =>
           entry.blockerId === "me" &&
@@ -1300,12 +1302,22 @@ function App() {
         } else {
           await unblockUser(userRef, token);
         }
-        await Promise.all([loadBlocks(), loadDmData()]);
-      } catch {
-        // Keep optimistic local state if backend request fails.
+        await Promise.all([loadBlocks(), loadFollows(), loadDmData()]);
+        if (feedTab === "Following") {
+          await loadFeed();
+        }
+      } catch (error) {
+        if (previousBlocksSnapshot) {
+          setBlockRelationships(previousBlocksSnapshot);
+        }
+        await Promise.all([loadBlocks(), loadFollows(), loadDmData()]);
+        if (feedTab === "Following") {
+          await loadFeed();
+        }
+        throw new Error(error?.message || "Could not update block. Please try again.");
       }
     }
-  }, [currentFollowerKeys, getConversationPeerId, loadBlocks, loadDmData, storyProfiles, storyViewer, token]);
+  }, [currentFollowerKeys, feedTab, getConversationPeerId, loadBlocks, loadDmData, loadFeed, loadFollows, storyProfiles, storyViewer, token]);
   const handleUnblock = useCallback(async (userRef) => {
     const safeBlockedId = primaryUserKey(userRef);
     if (!safeBlockedId) return;
