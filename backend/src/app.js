@@ -9,6 +9,7 @@ const storyRoutes = require("./routes/stories");
 const blockRoutes = require("./routes/blocks");
 const followRoutes = require("./routes/follows");
 const messageRoutes = require("./routes/messages");
+const userRoutes = require("./routes/users");
 const { ensureSchema } = require("./config/ensureSchema");
 const { runHealthChecks } = require("./services/health");
 const { log, serializeError } = require("./utils/logger");
@@ -122,6 +123,7 @@ app.use("/api/stories", storyRoutes);
 app.use("/api/blocks", blockRoutes);
 app.use("/api/follows", followRoutes);
 app.use("/api/messages", messageRoutes);
+app.use("/api/users", userRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ message: `Route not found: ${req.method} ${req.originalUrl}` });

@@ -1814,6 +1814,11 @@ function App() {
   const getPostCollection = (postId) => postCollectionMap[postId] || "General";
 
   const handleTabChange = (nextTab) => {
+    // Mobile browsers can keep the keyboard/focus layer active and "eat" taps.
+    // Blurring before navigation makes tab switching consistent.
+    if (document.activeElement && typeof document.activeElement.blur === "function") {
+      document.activeElement.blur();
+    }
     navigate(`/app/${tabToRoute[nextTab]}`);
   };
 
@@ -2111,8 +2116,8 @@ function App() {
             </>
           ) : activeTab === "Explore" ? (
             <ExploreTab
+              token={token}
               topics={[]}
-              people={[]}
               isFollowingAuthor={isFollowingAuthor}
               onToggleFollow={handleToggleFollow}
               canInteractWithUser={canInteractWithUser}

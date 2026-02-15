@@ -1,26 +1,40 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+const ZOOM_SCALE = 2.5;
+const DOUBLE_TAP_MS = 280;
+const TAP_SLOP_PX = 12;
+
 export function MediaViewerModal({ src, type, onClose }) {
-  const [scale, setScale] = useState(1);
-  const [translate, setTranslate] = useState({ x: 0, y: 0 });
-  const [dragging, setDragging] = useState(false);
-
-  const lastTapRef = useRef({ at: 0, x: 0, y: 0 });
-  const dragRef = useRef({ active: false, startX: 0, startY: 0, startTx: 0, startTy: 0 });
-
-  const closeBtnRef = useRef(null);
-  const previouslyFocusedRef = useRef(null);
-  const containerRef = useRef(null);
-  const imgRef = useRef(null);
-
   const safeType = type === "video" ? "video" : "image";
   const safeSrc = String(src || "");
   const title = useMemo(() => (safeType === "video" ? "View video" : "View image"), [safeType]);
-  const ZOOM_SCALE = 2.5;
-  const isZoomed = scale > 1.01;
+
+  const closeBtnRef = useRef(null);
+  const previouslyFocusedRef = useRef(null);
+
+  const containerRef = useRef(null);
+  const imgRef = useRef(null);
+
+  const rafRef = useRef(0);
+  const transformRef = useRef({ scale: 1, x: 0, y: 0 });
+  const dragRef = useRef({
+    active: false,
+    pointerId: null,
+    startX: 0,
+    startY: 0,
+    startTx: 0,
+    startTy: 0,
+    moved: false,
+  });
+  const lastTapRef = useRef({ at: 0, x: 0, y: 0 });
+
+  const [isZoomed, setIsZoomed] = useState(false);
+  const [dragging, setDragging] = useState(false);
 
   useEffect(() => {
+    if (!safeSrc) return undefined;
+
     previouslyFocusedRef.current = document.activeElement;
     closeBtnRef.current?.focus?.();
 
@@ -44,18 +58,24 @@ export function MediaViewerModal({ src, type, onClose }) {
       document.body.style.paddingRight = prevPaddingRight;
       previouslyFocusedRef.current?.focus?.();
     };
-  }, [onClose]);
+  }, [onClose, safeSrc]);
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    };
+  }, []);
 
   if (!safeSrc) return null;
 
-  const clampTranslate = (next, nextScale = scale) => {
+  const clampTranslate = (next, nextScale = transformRef.current.scale) => {
     const container = containerRef.current;
     const img = imgRef.current;
     if (!container || !img) return next;
 
     const cw = container.clientWidth || 0;
     const ch = container.clientHeight || 0;
-    const iw = img.clientWidth || 0;
+    const iw = img.clientWidth || 0; // unscaled layout size
     const ih = img.clientHeight || 0;
     if (!cw || !ch || !iw || !ih) return next;
 
@@ -70,13 +90,36 @@ export function MediaViewerModal({ src, type, onClose }) {
     };
   };
 
-  const toggleZoomAt = (clientX, clientY) => {
+  const scheduleApply = () => {
+    if (rafRef.current) return;
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = 0;
+      const img = imgRef.current;
+      if (!img) return;
+      const t = transformRef.current;
+      img.style.transform = `translate3d(${t.x}px, ${t.y}px, 0) scale(${t.scale})`;
+    });
+  };
+
+  const setTransform = (next) => {
+    const clamped = clampTranslate(next, next.scale);
+    transformRef.current = clamped;
+    const zoomed = clamped.scale > 1.01;
+    setIsZoomed(zoomed);
+    scheduleApply();
+  };
+
+  const resetTransform = () => {
+    setTransform({ scale: 1, x: 0, y: 0 });
+  };
+
+  const zoomAt = (clientX, clientY) => {
     const container = containerRef.current;
     if (!container) return;
 
-    if (isZoomed) {
-      setScale(1);
-      setTranslate({ x: 0, y: 0 });
+    const current = transformRef.current;
+    if (current.scale > 1.01) {
+      resetTransform();
       return;
     }
 
@@ -87,72 +130,105 @@ export function MediaViewerModal({ src, type, onClose }) {
     const dy = y - rect.height / 2;
 
     const nextScale = ZOOM_SCALE;
-    // Keep the tapped point under the cursor when zooming in.
     const nextTranslate = {
-      x: translate.x + dx * (scale - nextScale),
-      y: translate.y + dy * (scale - nextScale),
+      x: current.x + dx * (current.scale - nextScale),
+      y: current.y + dy * (current.scale - nextScale),
     };
 
-    setScale(nextScale);
-    setTranslate(clampTranslate(nextTranslate, nextScale));
-  };
-
-  const handleDoubleClick = (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    toggleZoomAt(event.clientX, event.clientY);
+    setTransform({
+      scale: nextScale,
+      ...clampTranslate(nextTranslate, nextScale),
+    });
   };
 
   const handlePointerDown = (event) => {
-    if (!isZoomed) return;
+    if (safeType !== "image") return;
+
+    // Left mouse / touch only.
     if (event.button != null && event.button !== 0) return;
+
+    const zoomed = transformRef.current.scale > 1.01;
+    if (!zoomed) return;
+
     event.preventDefault();
     event.stopPropagation();
-    setDragging(true);
+
     dragRef.current = {
       active: true,
+      pointerId: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
-      startTx: translate.x,
-      startTy: translate.y,
+      startTx: transformRef.current.x,
+      startTy: transformRef.current.y,
+      moved: false,
     };
+    setDragging(true);
     event.currentTarget.setPointerCapture?.(event.pointerId);
   };
 
   const handlePointerMove = (event) => {
-    if (!dragRef.current.active || !isZoomed) return;
+    if (!dragRef.current.active) return;
+    if (transformRef.current.scale <= 1.01) return;
+
     event.preventDefault();
+
     const dx = event.clientX - dragRef.current.startX;
     const dy = event.clientY - dragRef.current.startY;
-    const next = clampTranslate({ x: dragRef.current.startTx + dx, y: dragRef.current.startTy + dy });
-    setTranslate(next);
+    if (Math.abs(dx) > 2 || Math.abs(dy) > 2) dragRef.current.moved = true;
+
+    const next = clampTranslate({
+      x: dragRef.current.startTx + dx,
+      y: dragRef.current.startTy + dy,
+    });
+    transformRef.current = { ...transformRef.current, ...next };
+    scheduleApply();
   };
 
   const handlePointerUp = (event) => {
-    if (dragRef.current.active) {
-      dragRef.current.active = false;
-      setDragging(false);
+    const wasDragging = dragRef.current.active;
+    const moved = dragRef.current.moved;
+    dragRef.current.active = false;
+    setDragging(false);
+    if (wasDragging) {
       event.currentTarget.releasePointerCapture?.(event.pointerId);
-      return;
     }
 
-    // Double-tap (mobile) to zoom at the tap point.
+    // Double-tap zoom toggle (touch).
+    if (safeType !== "image") return;
     if (event.pointerType !== "touch") return;
+    if (moved) return;
+
     const now = Date.now();
     const last = lastTapRef.current;
     const delta = now - last.at;
+    const dist =
+      Math.hypot((event.clientX || 0) - (last.x || 0), (event.clientY || 0) - (last.y || 0)) || 0;
     lastTapRef.current = { at: now, x: event.clientX, y: event.clientY };
-    if (delta > 0 && delta < 280) {
-      toggleZoomAt(event.clientX, event.clientY);
+
+    if (delta > 0 && delta < DOUBLE_TAP_MS && dist < TAP_SLOP_PX) {
+      zoomAt(event.clientX, event.clientY);
     }
   };
 
-  const handleWheel = (event) => {
-    if (!isZoomed) return;
+  const handleDoubleClick = (event) => {
+    if (safeType !== "image") return;
     event.preventDefault();
     event.stopPropagation();
-    const next = clampTranslate({ x: translate.x - event.deltaX, y: translate.y - event.deltaY });
-    setTranslate(next);
+    zoomAt(event.clientX, event.clientY);
+  };
+
+  const handleWheel = (event) => {
+    if (safeType !== "image") return;
+    if (transformRef.current.scale <= 1.01) return;
+    event.preventDefault();
+    event.stopPropagation();
+
+    const next = clampTranslate({
+      x: transformRef.current.x - event.deltaX,
+      y: transformRef.current.y - event.deltaY,
+    });
+    transformRef.current = { ...transformRef.current, ...next };
+    scheduleApply();
   };
 
   const modal = (
@@ -192,19 +268,26 @@ export function MediaViewerModal({ src, type, onClose }) {
             <img
               ref={imgRef}
               src={safeSrc}
-              alt="Post media"
+              alt="Media"
               onDoubleClick={handleDoubleClick}
               onPointerDown={handlePointerDown}
               onPointerMove={handlePointerMove}
               onPointerUp={handlePointerUp}
               onPointerCancel={handlePointerUp}
-              className="max-h-[82vh] w-full select-none object-contain transition-transform duration-150"
+              className="max-h-[82vh] w-full select-none object-contain"
               style={{
-                transform: `translate3d(${translate.x}px, ${translate.y}px, 0) scale(${scale})`,
+                transform: "translate3d(0, 0, 0) scale(1)",
                 transformOrigin: "center center",
+                willChange: "transform",
+                // If zoomed, we take over touches for pan/zoom gestures. Otherwise allow double-tap as a browser gesture.
                 touchAction: isZoomed ? "none" : "manipulation",
+                transition: dragging ? "none" : "transform 140ms ease-out",
               }}
               draggable="false"
+              onLoad={() => {
+                // Ensure the inline style is applied on initial mount.
+                scheduleApply();
+              }}
             />
           </div>
         )}
@@ -220,7 +303,7 @@ export function MediaViewerModal({ src, type, onClose }) {
     </div>
   );
 
-  // Render into document.body so `position: fixed` is never affected by transformed ancestors.
+  // Render into document.body so fixed positioning is never affected by transformed ancestors.
   return createPortal(modal, document.body);
 }
 
@@ -231,3 +314,4 @@ function CloseIcon() {
     </svg>
   );
 }
+

@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { fetchUserSuggestions } from "../../api/userApi";
 
 export function ExploreTab({
+  token,
   topics,
-  people,
   isFollowingAuthor,
   onToggleFollow,
   canInteractWithUser,
@@ -10,6 +11,9 @@ export function ExploreTab({
   onOpenProfile,
 }) {
   const [query, setQuery] = useState("");
+  const [suggestedPeople, setSuggestedPeople] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const filteredTopics = useMemo(() => {
     const value = query.trim().toLowerCase();
@@ -19,14 +23,42 @@ export function ExploreTab({
 
   const filteredPeople = useMemo(() => {
     const value = query.trim().toLowerCase();
-    if (!value) return people;
-    return people.filter(
-      (item) =>
-        item.name.toLowerCase().includes(value) ||
-        item.username.toLowerCase().includes(value) ||
-        item.niche.toLowerCase().includes(value),
-    );
-  }, [query, people]);
+    if (!value) return suggestedPeople;
+    return suggestedPeople.filter((item) => {
+      const name = String(item.name || "").toLowerCase();
+      const username = String(item.username || "").toLowerCase();
+      return name.includes(value) || username.includes(value);
+    });
+  }, [query, suggestedPeople]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!token) {
+      setSuggestedPeople([]);
+      return undefined;
+    }
+
+    setLoading(true);
+    setError("");
+    fetchUserSuggestions(token, 12)
+      .then((rows) => {
+        if (cancelled) return;
+        setSuggestedPeople(rows || []);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(err?.message || "Could not load suggested people.");
+        setSuggestedPeople([]);
+      })
+      .finally(() => {
+        if (cancelled) return;
+        setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
 
   return (
     <section className="mt-2 space-y-4">
@@ -48,66 +80,96 @@ export function ExploreTab({
         <div className="rounded-2xl border border-black/10 bg-white p-4">
           <p className="text-xs uppercase tracking-[0.18em] text-slate-500">Trending Topics</p>
           <div className="mt-3 space-y-2">
-            {filteredTopics.map((topic) => (
-              <div key={topic.id} className="rounded-xl border border-black/10 bg-black/[0.03] px-3 py-2.5">
-                <p className="text-sm font-semibold text-slate-900">{topic.title}</p>
-                <div className="mt-1 flex items-center justify-between text-xs">
-                  <span className="text-slate-500">{topic.posts}</span>
-                  <span className="text-slate-700">{topic.trend}</span>
+            {filteredTopics.length ? (
+              filteredTopics.map((topic) => (
+                <div key={topic.id} className="rounded-xl border border-black/10 bg-black/[0.03] px-3 py-2.5">
+                  <p className="text-sm font-semibold text-slate-900">{topic.title}</p>
+                  <div className="mt-1 flex items-center justify-between text-xs">
+                    <span className="text-slate-500">{topic.posts}</span>
+                    <span className="text-slate-700">{topic.trend}</span>
+                  </div>
                 </div>
+              ))
+            ) : (
+              <div className="rounded-xl border border-black/10 bg-black/[0.02] px-3 py-4">
+                <p className="text-sm font-medium text-slate-900">No topics yet.</p>
+                <p className="mt-1 text-xs text-slate-600">Trending topics will appear as people post more.</p>
               </div>
-            ))}
+            )}
           </div>
         </div>
 
         <div className="rounded-2xl border border-black/10 bg-white p-4">
           <p className="text-xs uppercase tracking-[0.18em] text-slate-500">Suggested People</p>
           <div className="mt-3 space-y-2">
-            {filteredPeople.length ? filteredPeople.map((person) => {
-              const following = isFollowingAuthor?.(person.username);
-              const canInteract = canInteractWithUser?.(person) ?? true;
-              return (
-                <div key={person.id} className="flex items-center justify-between rounded-xl border border-black/10 bg-black/[0.03] px-3 py-2.5">
-                  <button
-                    type="button"
-                    onClick={() => onOpenProfile?.(person)}
-                    className="flex items-center gap-2.5 text-left transition hover:opacity-85"
-                  >
-                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-black/10 text-xs font-semibold text-slate-900">
-                      {person.avatar}
-                    </div>
+            {loading ? (
+              Array.from({ length: 6 }).map((_, idx) => (
+                <div key={idx} className="flex items-center justify-between rounded-xl border border-black/10 bg-black/[0.03] px-3 py-2.5">
+                  <div className="flex items-center gap-2.5">
+                    <div className="h-9 w-9 animate-pulse rounded-full bg-black/10" />
                     <div>
-                      <p className="text-sm font-medium text-slate-900">{person.name}</p>
-                      <p className="text-xs text-slate-500">
-                        {person.username} | {person.niche}
-                      </p>
+                      <div className="h-3 w-24 animate-pulse rounded bg-black/10" />
+                      <div className="mt-2 h-3 w-36 animate-pulse rounded bg-black/10" />
                     </div>
-                  </button>
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={() => onToggleBlock?.(person)}
-                      className="rounded-full border border-black/15 px-3 py-1 text-xs font-medium text-slate-700 transition hover:border-black/35 hover:text-slate-900"
-                    >
-                      Block
-                    </button>
-                    <button
-                      onClick={() => onToggleFollow?.(person)}
-                      disabled={!canInteract}
-                      className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
-                        following
-                          ? "border-black/20 bg-black/[0.06] text-slate-800 hover:bg-black/[0.1]"
-                          : "border-black/15 text-slate-700 hover:border-black/40 hover:text-slate-900"
-                      } ${!canInteract ? "cursor-not-allowed opacity-50" : ""}`}
-                    >
-                      {following ? "Following" : "Follow"}
-                    </button>
                   </div>
+                  <div className="h-7 w-20 animate-pulse rounded-full bg-black/10" />
                 </div>
-              );
-            }) : (
+              ))
+            ) : error ? (
+              <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-4">
+                <p className="text-sm font-medium text-red-800">Could not load suggestions</p>
+                <p className="mt-1 text-xs text-red-700">{error}</p>
+              </div>
+            ) : filteredPeople.length ? (
+              filteredPeople.map((person) => {
+                const following = isFollowingAuthor?.(person.username);
+                const canInteract = canInteractWithUser?.(person) ?? true;
+                return (
+                  <div
+                    key={person.id || person.username}
+                    className="flex items-center justify-between rounded-xl border border-black/10 bg-black/[0.03] px-3 py-2.5"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => onOpenProfile?.(person)}
+                      className="flex items-center gap-2.5 text-left transition hover:opacity-85"
+                    >
+                      <Avatar value={person.avatar} name={person.name} />
+                      <div>
+                        <p className="text-sm font-medium text-slate-900">{person.name}</p>
+                        <p className="text-xs text-slate-500">{person.username}</p>
+                      </div>
+                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onToggleBlock?.(person)}
+                        className="rounded-full border border-black/15 px-3 py-1 text-xs font-medium text-slate-700 transition hover:border-black/35 hover:text-slate-900"
+                      >
+                        Block
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onToggleFollow?.(person)}
+                        disabled={!canInteract}
+                        className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+                          following
+                            ? "border-black/20 bg-black/[0.06] text-slate-800 hover:bg-black/[0.1]"
+                            : "border-black/15 text-slate-700 hover:border-black/40 hover:text-slate-900"
+                        } ${!canInteract ? "cursor-not-allowed opacity-50" : ""}`}
+                      >
+                        {following ? "Following" : "Follow"}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })
+            ) : (
               <div className="rounded-xl border border-black/10 bg-black/[0.02] px-3 py-4">
                 <p className="text-sm font-medium text-slate-900">No suggested people right now.</p>
-                <p className="mt-1 text-xs text-slate-600">Try another search term.</p>
+                <p className="mt-1 text-xs text-slate-600">
+                  Invite friends, or try searching by username.
+                </p>
               </div>
             )}
           </div>
@@ -115,4 +177,30 @@ export function ExploreTab({
       </div>
     </section>
   );
+}
+
+function Avatar({ value, name }) {
+  if (isImageUrl(value)) {
+    return <img src={value} alt={name} className="h-9 w-9 rounded-full border border-black/10 object-cover" />;
+  }
+  return (
+    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-black/10 text-xs font-semibold text-slate-900">
+      {initials(name, value)}
+    </div>
+  );
+}
+
+function isImageUrl(value) {
+  const lower = String(value || "").toLowerCase();
+  return lower.startsWith("http://") || lower.startsWith("https://") || lower.startsWith("data:image/") || lower.startsWith("blob:");
+}
+
+function initials(name, fallback) {
+  const parts = String(name || "")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return String(fallback || "US").replace("@", "").slice(0, 2).toUpperCase();
 }

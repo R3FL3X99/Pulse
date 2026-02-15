@@ -37,13 +37,14 @@ export function Sidebar({ activeTab, onTabChange, onLogout }) {
         </div>
       </aside>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 w-full border-t border-black/10 bg-white/95 px-1.5 pt-1.5 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] backdrop-blur lg:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-[120] w-full border-t border-black/10 bg-white/95 px-1.5 pt-1.5 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] backdrop-blur lg:hidden pointer-events-auto">
         <div className="mx-auto grid w-full max-w-md grid-cols-5 items-center">
           {tabs.map((tab) => {
             const isActive = activeTab === tab;
             return (
               <button
                 key={tab}
+                type="button"
                 onClick={() => onTabChange(tab)}
                 className={`flex flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-1 text-[10px] font-medium transition ${
                   isActive ? "text-black" : "text-slate-500 hover:text-slate-800"
