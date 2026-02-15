@@ -732,48 +732,39 @@ function App() {
     }
   }, [feedTab, token]);
 
+  const [createPostError, setCreatePostError] = useState("");
+  const [createPostUploading, setCreatePostUploading] = useState(false);
+  const [createStoryError, setCreateStoryError] = useState("");
+  const [createStoryUploading, setCreateStoryUploading] = useState(false);
+
   const handleCreatePost = async ({ text, file }) => {
     const safeText = String(text || "").trim();
     if (!safeText && !file) return;
 
-    try {
-      if (token) {
-        let mediaUrl = null;
-        if (file) {
-          const uploadFile = await optimizeUploadFile(file);
-          const uploadResult = await uploadMedia(uploadFile || file, token);
-          mediaUrl = uploadResult.url;
-        }
-
-        await createPost({ content: safeText, image: mediaUrl }, token);
-        await loadFeed();
-        return;
-      }
-    } catch {
-      // Fallback to local-only post when backend is unavailable.
+    if (!token) {
+      throw new Error("You must be signed in to post.");
     }
 
-    const newPost = normalizePost({
-      id: Date.now(),
-      authorId: "me",
-      name: currentUser.name,
-      username: currentUser.username,
-      avatar: currentUser.avatar,
-      time: "Just now",
-      content: safeText,
-      likes: 0,
-      comments: 0,
-      shares: 0,
-      saves: 0,
-      image: file ? URL.createObjectURL(file) : "",
-      bookmarked: false,
-      liked: false,
-      commented: false,
-      shared: false,
-      commentsList: [],
-    });
+    setCreatePostError("");
+    setCreatePostUploading(Boolean(file));
 
-    setPosts((currentPosts) => [newPost, ...currentPosts]);
+    try {
+      let mediaUrl = null;
+      if (file) {
+        const uploadFile = await optimizeUploadFile(file);
+        const uploadResult = await uploadMedia(uploadFile || file, token);
+        mediaUrl = uploadResult.url;
+      }
+
+      await createPost({ content: safeText, image: mediaUrl }, token);
+      await loadFeed();
+    } catch (error) {
+      const message = error?.message || "Could not create post. Try again.";
+      setCreatePostError(message);
+      throw new Error(message);
+    } finally {
+      setCreatePostUploading(false);
+    }
   };
 
   const handleToggleBookmark = (postId) => {
@@ -1717,39 +1708,28 @@ function App() {
 
   const handleCreateStory = async (file) => {
     if (!file) return;
-    const mediaType = file.type?.startsWith("video/") ? "video" : "image";
-    let mediaUrl = URL.createObjectURL(file);
-    let storyId = `story_${Date.now()}`;
-
-    if (token) {
-      try {
-        const uploadFile = await optimizeUploadFile(file);
-        const uploadResult = await uploadMedia(uploadFile || file, token);
-        mediaUrl = uploadResult.url;
-        const result = await createStory({ mediaType, mediaUrl }, token);
-        storyId = result.id || storyId;
-      } catch {
-        // Fallback to local-only story.
-      }
+    if (!token) {
+      const message = "You must be signed in to post a story.";
+      setCreateStoryError(message);
+      throw new Error(message);
     }
+    const mediaType = file.type?.startsWith("video/") ? "video" : "image";
+    setCreateStoryError("");
+    setCreateStoryUploading(true);
 
-    setStoryItems((current) => {
-      const next = [
-        ...current,
-        normalizeStoryItem({
-          id: storyId,
-          userId: "me",
-          mediaType,
-          mediaUrl,
-          createdAt: new Date().toISOString(),
-          seen: false,
-          userName: "You",
-          userAvatar: currentUser.avatar,
-          username: currentUser.username,
-        }),
-      ];
-      return next;
-    });
+    try {
+      const uploadFile = await optimizeUploadFile(file);
+      const uploadResult = await uploadMedia(uploadFile || file, token);
+      const mediaUrl = uploadResult.url;
+      await createStory({ mediaType, mediaUrl }, token);
+      await loadStories();
+    } catch (error) {
+      const message = error?.message || "Could not post story. Try again.";
+      setCreateStoryError(message);
+      throw new Error(message);
+    } finally {
+      setCreateStoryUploading(false);
+    }
   };
 
   const handleOpenStory = (targetUserId) => {
@@ -2039,8 +2019,15 @@ function App() {
                 onOpenStory={handleOpenStory}
                 onCreateStory={handleCreateStory}
                 onOpenProfile={handleOpenUserProfile}
+                creating={createStoryUploading}
+                error={createStoryError}
               />
-              <CreatePostCard user={currentUser} onCreatePost={handleCreatePost} />
+              <CreatePostCard
+                user={currentUser}
+                onCreatePost={handleCreatePost}
+                error={createPostError}
+                uploading={createPostUploading}
+              />
               {feedError ? (
                 <p className="mt-3 rounded-xl border border-black/10 bg-black/[0.03] px-3 py-2 text-xs text-slate-600">
                   {feedError}

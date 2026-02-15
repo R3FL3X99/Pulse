@@ -1,15 +1,21 @@
 import { useState } from "react";
 
-export function CreatePostCard({ user, onCreatePost }) {
+export function CreatePostCard({ user, onCreatePost, error, uploading }) {
   const [value, setValue] = useState("");
   const [selectedFile, setSelectedFile] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [localError, setLocalError] = useState("");
   const maxChars = 280;
-  const canPost = (value.trim().length > 0 || selectedFile) && value.length <= maxChars && !submitting;
+  const canPost =
+    (value.trim().length > 0 || selectedFile) &&
+    value.length <= maxChars &&
+    !submitting &&
+    !uploading;
 
   const submitPost = async () => {
     if (!canPost) return;
     setSubmitting(true);
+    setLocalError("");
     try {
       await onCreatePost({
         text: value.trim(),
@@ -17,6 +23,8 @@ export function CreatePostCard({ user, onCreatePost }) {
       });
       setValue("");
       setSelectedFile(null);
+    } catch (err) {
+      setLocalError(err?.message || "Could not post. Try again.");
     } finally {
       setSubmitting(false);
     }
@@ -72,9 +80,15 @@ export function CreatePostCard({ user, onCreatePost }) {
           disabled={!canPost}
           className="rounded-full bg-black px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500"
         >
-          {submitting ? "Posting..." : "Post"}
+          {submitting || uploading ? "Posting..." : "Post"}
         </button>
       </div>
+
+      {localError || error ? (
+        <p className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+          {localError || error}
+        </p>
+      ) : null}
     </section>
   );
 }

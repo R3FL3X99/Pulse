@@ -1,6 +1,6 @@
 import { io } from "socket.io-client";
 
-const SOCKET_URL = (import.meta.env.VITE_API_URL || "http://localhost:5000/api").replace(/\/api\/?$/, "");
+import { SOCKET_URL } from "./config";
 
 export function createSocketClient(token) {
   return io(SOCKET_URL, {

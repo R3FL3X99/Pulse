@@ -62,4 +62,15 @@ router.post("/", authRequired, upload.single("file"), async (req, res) => {
   }
 });
 
+// Multer errors (like file size) do not reach the try/catch in the route handler.
+router.use((error, _req, res, next) => {
+  if (error instanceof multer.MulterError) {
+    if (error.code === "LIMIT_FILE_SIZE") {
+      return res.status(413).json({ message: "File too large. Max upload size is 25MB." });
+    }
+    return res.status(400).json({ message: "Upload failed.", error: error.message });
+  }
+  return next(error);
+});
+
 module.exports = router;

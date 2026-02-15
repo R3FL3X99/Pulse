@@ -15,6 +15,22 @@ const { log, serializeError } = require("./utils/logger");
 
 const app = express();
 
+function parseAllowedOrigins() {
+  const raw = process.env.CLIENT_URLS || process.env.CLIENT_URL || "";
+  return raw
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
+}
+
+const allowedOrigins = parseAllowedOrigins();
+function corsOrigin(origin, callback) {
+  if (!origin) return callback(null, true);
+  if (allowedOrigins.includes(origin)) return callback(null, true);
+  if (origin.endsWith(".vercel.app")) return callback(null, true);
+  return callback(new Error("Not allowed by CORS"));
+}
+
 app.use((req, _res, next) => {
   req.requestId = crypto.randomUUID();
   next();
@@ -42,8 +58,10 @@ app.use((req, res, next) => {
 
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    origin: corsOrigin,
     credentials: true,
+    allowedHeaders: ["Content-Type", "Authorization"],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   }),
 );
 app.use(express.json());

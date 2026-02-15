@@ -1,6 +1,13 @@
 import { apiFetch } from "./http";
+import { API_BASE_URL } from "./config";
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+async function parsePayload(response) {
+  const contentType = response.headers.get("content-type") || "";
+  if (contentType.includes("application/json")) {
+    return response.json().catch(() => ({}));
+  }
+  return response.text().catch(() => "");
+}
 
 export async function fetchFeed(token, tab = "for-you") {
   const safeTab = tab === "following" ? "following" : "for-you";
@@ -12,20 +19,45 @@ export async function uploadMedia(file, token) {
   const formData = new FormData();
   formData.append("file", file);
 
-  const response = await fetch(`${API_BASE_URL}/uploads`, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-    },
-    body: formData,
-  });
+  const url = `${API_BASE_URL}/uploads`;
 
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(payload.message || `Upload failed: ${response.status}`);
+  // Longer timeout for media uploads (Render cold starts + Cloudinary can be slow on free tiers).
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 60000);
+
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      body: formData,
+      signal: controller.signal,
+    });
+
+    const payload = await parsePayload(response);
+    if (!response.ok) {
+      const message =
+        payload && typeof payload === "object" && payload.message
+          ? payload.message
+          : typeof payload === "string" && payload.trim()
+            ? payload.trim()
+            : `Upload failed: ${response.status}`;
+      throw new Error(message);
+    }
+
+    return payload;
+  } catch (error) {
+    if (error?.name === "AbortError") {
+      throw new Error("Upload timed out. The server may be waking up, or the file is too large. Try again.");
+    }
+    if (error instanceof TypeError) {
+      throw new Error("Network error (Failed to fetch) while uploading. Check API URL and backend CORS.");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
   }
-
-  return payload;
 }
 
 export async function createPost(payload, token) {

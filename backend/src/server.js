@@ -7,10 +7,26 @@ const { log } = require("./utils/logger");
 
 const port = Number(process.env.PORT || 5000);
 
+function parseAllowedOrigins() {
+  const raw = process.env.CLIENT_URLS || process.env.CLIENT_URL || "";
+  return raw
+    .split(",")
+    .map((value) => value.trim())
+    .filter(Boolean);
+}
+
+const allowedOrigins = parseAllowedOrigins();
+function corsOrigin(origin, callback) {
+  if (!origin) return callback(null, true);
+  if (allowedOrigins.includes(origin)) return callback(null, true);
+  if (origin.endsWith(".vercel.app")) return callback(null, true);
+  return callback(new Error("Not allowed by CORS"));
+}
+
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    origin: corsOrigin,
     credentials: true,
   },
 });
