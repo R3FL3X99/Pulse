@@ -74,18 +74,30 @@ app.use(
 );
 app.use(express.json());
 
-const schemaReady = ensureSchema().catch((error) => {
-  log("error", "schema.sync.failed", { error: serializeError(error) });
-  throw error;
-});
+let schemaInitDone = false;
+let schemaInitError = null;
+const schemaReady = ensureSchema()
+  .then(() => {
+    schemaInitDone = true;
+    schemaInitError = null;
+  })
+  .catch((error) => {
+    schemaInitDone = true;
+    schemaInitError = error;
+    log("error", "schema.sync.failed", { error: serializeError(error) });
+  });
 
 app.use(async (_req, res, next) => {
-  try {
+  if (!schemaInitDone) {
     await schemaReady;
-    return next();
-  } catch {
-    return res.status(500).json({ message: "Backend schema setup failed. Check database connection/logs." });
   }
+  if (schemaInitError) {
+    return res.status(503).json({
+      message: "Database unavailable. Check DB_HOST/DB_PORT/DB_NAME and redeploy.",
+      code: schemaInitError.code || "",
+    });
+  }
+  return next();
 });
 
 app.get("/api/health", async (_req, res) => {
