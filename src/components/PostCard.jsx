@@ -92,8 +92,8 @@ export function PostCard({
         id={`post-${post.id}`}
         className="group rounded-2xl border border-black/10 bg-white p-5 shadow-[0_25px_55px_-40px_rgba(0,0,0,0.2)] transition duration-300 hover:-translate-y-[1px] hover:border-black/30"
       >
-        <div className="relative flex items-center justify-between">
-        <div className="flex items-center gap-3">
+        <div className="relative flex min-w-0 items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           <button
             type="button"
             onClick={() => onOpenAuthorProfile?.(post)}
@@ -102,22 +102,22 @@ export function PostCard({
           >
             <AvatarBadge value={post.avatar} name={post.name} size="h-11 w-11" />
           </button>
-          <div>
+          <div className="min-w-0">
             <button
               type="button"
               onClick={() => onOpenAuthorProfile?.(post)}
-              className="text-left text-base font-semibold tracking-tight text-slate-900 transition hover:opacity-80"
+              className="block max-w-full truncate text-left text-base font-semibold tracking-tight text-slate-900 transition hover:opacity-80"
             >
               {post.name}
             </button>
-            <p className="flex items-center gap-1.5 text-xs text-slate-500">
-              <span>{post.username}</span>
+            <p className="flex min-w-0 items-center gap-1.5 text-xs text-slate-500">
+              <span className="min-w-0 max-w-[11rem] truncate">{post.username}</span>
               <SeparatorDot />
-              <span>{postTimeLabel}</span>
+              <span className="shrink-0 whitespace-nowrap">{postTimeLabel}</span>
               {isFollowing ? (
                 <>
                   <SeparatorDot />
-                  <span>Following</span>
+                  <span className="shrink-0 whitespace-nowrap">Following</span>
                 </>
               ) : null}
             </p>
