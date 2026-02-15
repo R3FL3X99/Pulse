@@ -9,6 +9,19 @@ async function parsePayload(response) {
   return response.text().catch(() => "");
 }
 
+async function warmBackend() {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 8000);
+  try {
+    // Helps with Render cold starts before a big multipart upload.
+    await fetch(`${API_BASE_URL}/ready`, { signal: controller.signal });
+  } catch {
+    // Ignore warmup failures; upload may still work.
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
 export async function fetchFeed(token, tab = "for-you") {
   const safeTab = tab === "following" ? "following" : "for-you";
   const result = await apiFetch(`/posts/feed?tab=${encodeURIComponent(safeTab)}`, { token });
@@ -16,14 +29,16 @@ export async function fetchFeed(token, tab = "for-you") {
 }
 
 export async function uploadMedia(file, token) {
+  await warmBackend();
+
   const formData = new FormData();
   formData.append("file", file);
 
   const url = `${API_BASE_URL}/uploads`;
 
-  // Longer timeout for media uploads (Render cold starts + Cloudinary can be slow on free tiers).
+  // Longer timeout for media uploads (mobile uplink + Render cold starts + Cloudinary).
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 60000);
+  const timeoutId = setTimeout(() => controller.abort(), 180000);
 
   try {
     const response = await fetch(url, {

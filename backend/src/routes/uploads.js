@@ -2,6 +2,7 @@ const express = require("express");
 const multer = require("multer");
 const { authRequired } = require("../middleware/auth");
 const { cloudinary } = require("../config/cloudinary");
+const { log, serializeError } = require("../utils/logger");
 
 const router = express.Router();
 
@@ -46,9 +47,23 @@ router.post("/", authRequired, upload.single("file"), async (req, res) => {
   }
 
   try {
+    log("info", "upload.start", {
+      requestId: req.requestId,
+      userId: String(req.user?.id || ""),
+      mimeType,
+      bytes: req.file.size,
+    });
+
     const result = await uploadBufferToCloudinary(req.file.buffer, {
       folder: "pulse/posts",
       resource_type: "auto",
+    });
+
+    log("info", "upload.finish", {
+      requestId: req.requestId,
+      userId: String(req.user?.id || ""),
+      resourceType: result.resource_type,
+      bytes: req.file.size,
     });
 
     return res.status(201).json({
@@ -58,6 +73,11 @@ router.post("/", authRequired, upload.single("file"), async (req, res) => {
       format: result.format,
     });
   } catch (error) {
+    log("error", "upload.failed", {
+      requestId: req.requestId,
+      userId: String(req.user?.id || ""),
+      error: serializeError(error),
+    });
     return res.status(500).json({ message: "Upload failed.", error: error.message });
   }
 });
