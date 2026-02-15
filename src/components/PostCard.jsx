@@ -111,8 +111,6 @@ export function PostCard({
               {post.name}
             </button>
             <p className="flex min-w-0 items-center gap-1.5 text-xs text-slate-500">
-              <span className="inline-block min-w-0 max-w-[11rem] truncate align-bottom">{post.username}</span>
-              <SeparatorDot />
               <span className="shrink-0 whitespace-nowrap">{postTimeLabel}</span>
               {isFollowing ? (
                 <>
