@@ -23,6 +23,7 @@ export function MessagesTab({
 }) {
   const [query, setQuery] = useState("");
   const [composerValue, setComposerValue] = useState("");
+  const [sending, setSending] = useState(false);
   const [mobileThreadOpen, setMobileThreadOpen] = useState(false);
   const [composeOpen, setComposeOpen] = useState(false);
   const [composeQuery, setComposeQuery] = useState("");
@@ -87,10 +88,11 @@ export function MessagesTab({
     onMarkConversationRead?.(selectedConversation.id);
   }, [onMarkConversationRead, selectedConversation]);
 
-  const submitMessage = () => {
+  const submitMessage = async () => {
     const text = composerValue.trim();
-    if (!selectedConversation || (!text && !attachmentFile) || !canSend) return;
-    const ok = onSendMessage?.(selectedConversation.id, { text, file: attachmentFile });
+    if (!selectedConversation || (!text && !attachmentFile) || !canSend || sending) return;
+    setSending(true);
+    const ok = await onSendMessage?.(selectedConversation.id, { text, file: attachmentFile });
     if (ok !== false) {
       setComposerValue("");
       if (attachmentPreviewUrl.startsWith("blob:")) {
@@ -99,6 +101,7 @@ export function MessagesTab({
       setAttachmentFile(null);
       setAttachmentPreviewUrl("");
     }
+    setSending(false);
   };
 
   const openMediaViewer = (src, type) => {
@@ -456,6 +459,7 @@ export function MessagesTab({
                           type="file"
                           accept="image/*,video/*"
                           className="hidden"
+                          disabled={sending}
                           onChange={(event) => {
                             const file = event.target.files?.[0];
                             if (!file) return;
@@ -486,9 +490,10 @@ export function MessagesTab({
                       <button
                         type="button"
                         onClick={submitMessage}
-                        className="h-10 rounded-xl bg-black px-4 text-xs font-semibold text-white transition hover:bg-slate-800"
+                        disabled={sending}
+                        className="h-10 rounded-xl bg-black px-4 text-xs font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-black/30"
                       >
-                        Send
+                        {sending ? "Sending..." : "Send"}
                       </button>
                     </div>
                   )}

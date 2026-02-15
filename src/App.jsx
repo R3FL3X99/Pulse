@@ -17,6 +17,7 @@ import { createStory, fetchStories, markStorySeen } from "./api/storyApi";
 import { blockUser, fetchBlocks, unblockUser } from "./api/blockApi";
 import { fetchFollows, followUser, unfollowUser } from "./api/followApi";
 import { formatTimeAgo } from "./utils/time";
+import { optimizeUploadFile } from "./utils/media";
 import {
   deleteConversation,
   fetchConversationMessages,
@@ -739,7 +740,8 @@ function App() {
       if (token) {
         let mediaUrl = null;
         if (file) {
-          const uploadResult = await uploadMedia(file, token);
+          const uploadFile = await optimizeUploadFile(file);
+          const uploadResult = await uploadMedia(uploadFile || file, token);
           mediaUrl = uploadResult.url;
         }
 
@@ -1625,7 +1627,8 @@ function App() {
         let mediaUrl = "";
         let mediaType = "";
         if (file) {
-          const uploadResult = await uploadMedia(file, token);
+          const uploadFile = await optimizeUploadFile(file);
+          const uploadResult = await uploadMedia(uploadFile || file, token);
           mediaUrl = uploadResult.url;
           mediaType = uploadResult.resourceType === "video" ? "video" : optimisticMediaType || "image";
         }
@@ -1720,7 +1723,8 @@ function App() {
 
     if (token) {
       try {
-        const uploadResult = await uploadMedia(file, token);
+        const uploadFile = await optimizeUploadFile(file);
+        const uploadResult = await uploadMedia(uploadFile || file, token);
         mediaUrl = uploadResult.url;
         const result = await createStory({ mediaType, mediaUrl }, token);
         storyId = result.id || storyId;
