@@ -17,10 +17,18 @@ const app = express();
 
 function parseAllowedOrigins() {
   const raw = process.env.CLIENT_URLS || process.env.CLIENT_URL || "";
-  return raw
+  const parsed = raw
     .split(",")
     .map((value) => value.trim())
     .filter(Boolean);
+
+  // Local dev defaults.
+  const defaults = ["http://localhost:5173", "http://127.0.0.1:5173"];
+  defaults.forEach((origin) => {
+    if (!parsed.includes(origin)) parsed.push(origin);
+  });
+
+  return parsed;
 }
 
 const allowedOrigins = parseAllowedOrigins();
