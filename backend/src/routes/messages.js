@@ -178,7 +178,6 @@ router.get("/conversations", authRequired, async (req, res) => {
          LIMIT 1
        )
        WHERE cp_me.user_id = ?
-         AND cp_me.archived = 0
          AND b1.id IS NULL
          AND b2.id IS NULL
        ORDER BY cp_me.pinned DESC, COALESCE(lm.created_at, c.updated_at) DESC`,

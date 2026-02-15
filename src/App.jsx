@@ -1465,7 +1465,9 @@ function App() {
       const safeConversationId = String(conversationId || "");
       if (!safeConversationId) return;
       setDmConversations((current) =>
-        current.filter((item) => String(item.id) !== safeConversationId),
+        current.map((item) =>
+          String(item.id) === safeConversationId ? { ...item, archived: true } : item,
+        ),
       );
       if (token && isPersistedConversationId(safeConversationId)) {
         try {

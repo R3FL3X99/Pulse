@@ -222,6 +222,11 @@ export function MessagesTab({
                                     muted
                                   </span>
                                 ) : null}
+                                {conversation.archived ? (
+                                  <span className="rounded-full border border-black/15 px-1.5 py-0.5 text-[9px] uppercase tracking-[0.08em] text-slate-500">
+                                    archived
+                                  </span>
+                                ) : null}
                               </div>
                             </div>
                           </button>
