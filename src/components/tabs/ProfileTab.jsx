@@ -13,7 +13,7 @@ const EMPTY_FORM = {
 function toFormState(user) {
   return {
     name: user?.name || "",
-    username: user?.username || "@demo",
+    username: user?.username || "",
     bio: user?.bio || "",
     age: user?.age ? String(user.age) : "",
     location: user?.location || "",
@@ -28,7 +28,7 @@ function isImageUrl(value) {
 
 function initialsFromName(name = "") {
   const parts = String(name).trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return "DU";
+  if (!parts.length) return "US";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
 }
@@ -112,6 +112,10 @@ export function ProfileTab({
     const file = event.target.files?.[0];
     if (!file) return;
     if (readOnly) return;
+    if (!user?.name || !user?.username) {
+      setSaveError("Profile not loaded yet. Try again in a moment.");
+      return;
+    }
     if (avatarPreview.startsWith("blob:")) {
       URL.revokeObjectURL(avatarPreview);
     }
@@ -123,8 +127,8 @@ export function ProfileTab({
       setIsSaving(true);
       try {
         await onUpdateProfile?.({
-          name: user?.name || "Demo User",
-          username: user?.username || "@demo",
+          name: user.name,
+          username: user.username,
           bio: user?.bio || "",
           age: user?.age ?? null,
           location: user?.location || "",
@@ -162,11 +166,14 @@ export function ProfileTab({
     if (readOnly) return;
     setIsSaving(true);
     setSaveError("");
+    if (!draft.name.trim() || !draft.username.trim()) {
+      setSaveError("Name and username are required.");
+      setIsSaving(false);
+      return;
+    }
     const payload = {
-      name: draft.name.trim() || "Demo User",
-      username: draft.username.trim().startsWith("@")
-        ? draft.username.trim()
-        : `@${draft.username.trim()}`,
+      name: draft.name.trim(),
+      username: draft.username.trim().startsWith("@") ? draft.username.trim() : `@${draft.username.trim()}`,
       bio: draft.bio.trim(),
       age: draft.age ? Number(draft.age) : null,
       location: draft.location.trim(),
@@ -453,12 +460,19 @@ export function ProfileTab({
         <div className="rounded-2xl border border-black/10 bg-white p-5">
           <p className="text-xs uppercase tracking-[0.18em] text-slate-500">Recent Activity</p>
           <div className="mt-3 space-y-2">
-            {activity.map((item) => (
-              <div key={item.id} className="rounded-xl border border-black/10 bg-black/[0.03] px-3 py-2.5">
-                <p className="text-sm text-slate-700">{item.message}</p>
-                <p className="mt-1 text-xs text-slate-500">{item.time}</p>
+            {activity.length ? (
+              activity.map((item) => (
+                <div key={item.id} className="rounded-xl border border-black/10 bg-black/[0.03] px-3 py-2.5">
+                  <p className="text-sm text-slate-700">{item.message}</p>
+                  <p className="mt-1 text-xs text-slate-500">{item.time}</p>
+                </div>
+              ))
+            ) : (
+              <div className="rounded-xl border border-black/10 bg-black/[0.02] px-3 py-4">
+                <p className="text-sm font-medium text-slate-900">No activity yet.</p>
+                <p className="mt-1 text-xs text-slate-600">Likes, comments, and follows will show up here.</p>
               </div>
-            ))}
+            )}
           </div>
         </div>
       ) : null}

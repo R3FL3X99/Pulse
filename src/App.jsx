@@ -29,13 +29,6 @@ import {
   sendMessage,
 } from "./api/messageApi";
 import { createSocketClient } from "./api/socket";
-import {
-  mockActivity,
-  mockExplorePeople,
-  mockExploreTopics,
-  mockPosts,
-  mockUser,
-} from "./data/mockData";
 
 function parseRelativeTime(relative = "") {
   const match = String(relative).match(/(\d+)\s*([mhd])/i);
@@ -212,125 +205,10 @@ const routeToTab = {
   messages: "Messages",
 };
 
-const STORY_USERS = [
-  { id: "u_luna", name: "Luna", avatar: "LU" },
-  { id: "u_ari", name: "Ari", avatar: "AR" },
-  { id: "u_milo", name: "Milo", avatar: "MI" },
-  { id: "u_nora", name: "Nora", avatar: "NO" },
-];
+const STORY_USERS = [];
 
-const INITIAL_STORY_ITEMS = [
-  {
-    id: "story_1",
-    userId: "u_luna",
-    mediaType: "image",
-    mediaUrl: "https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=1080&q=80",
-    createdAt: new Date(Date.now() - 1000 * 60 * 40).toISOString(),
-    seen: false,
-    userName: "Luna",
-    userAvatar: "LU",
-  },
-  {
-    id: "story_2",
-    userId: "u_luna",
-    mediaType: "video",
-    mediaUrl: "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
-    createdAt: new Date(Date.now() - 1000 * 60 * 35).toISOString(),
-    seen: false,
-    userName: "Luna",
-    userAvatar: "LU",
-  },
-  {
-    id: "story_3",
-    userId: "u_ari",
-    mediaType: "image",
-    mediaUrl: "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1080&q=80",
-    createdAt: new Date(Date.now() - 1000 * 60 * 28).toISOString(),
-    seen: false,
-    userName: "Ari",
-    userAvatar: "AR",
-  },
-  {
-    id: "story_4",
-    userId: "u_milo",
-    mediaType: "image",
-    mediaUrl: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1080&q=80",
-    createdAt: new Date(Date.now() - 1000 * 60 * 16).toISOString(),
-    seen: false,
-    userName: "Milo",
-    userAvatar: "MI",
-  },
-  {
-    id: "story_5",
-    userId: "u_nora",
-    mediaType: "image",
-    mediaUrl: "https://images.unsplash.com/photo-1484417894907-623942c8ee29?auto=format&fit=crop&w=1080&q=80",
-    createdAt: new Date(Date.now() - 1000 * 60 * 8).toISOString(),
-    seen: false,
-    userName: "Nora",
-    userAvatar: "NO",
-  },
-];
-
-const INITIAL_DM_CONVERSATIONS = [
-  {
-    id: "conv_arim",
-    participants: ["me", "@arim"],
-    lastMessage: "I can help you with the new profile flow.",
-    updatedAt: new Date(Date.now() - 1000 * 60 * 32).toISOString(),
-    unreadCount: 2,
-  },
-  {
-    id: "conv_noorcodes",
-    participants: ["me", "@noorcodes"],
-    lastMessage: "Looks clean. Ship the DM page next.",
-    updatedAt: new Date(Date.now() - 1000 * 60 * 92).toISOString(),
-    unreadCount: 0,
-  },
-];
-
-const INITIAL_DM_MESSAGES = [
-  {
-    id: "msg_1",
-    conversationId: "conv_arim",
-    senderId: "@arim",
-    text: "The comments flow is smooth now.",
-    createdAt: new Date(Date.now() - 1000 * 60 * 45).toISOString(),
-    seen: true,
-  },
-  {
-    id: "msg_2",
-    conversationId: "conv_arim",
-    senderId: "me",
-    text: "Thanks. I am tuning the mobile nav next.",
-    createdAt: new Date(Date.now() - 1000 * 60 * 38).toISOString(),
-    seen: true,
-  },
-  {
-    id: "msg_3",
-    conversationId: "conv_arim",
-    senderId: "@arim",
-    text: "I can help you with the new profile flow.",
-    createdAt: new Date(Date.now() - 1000 * 60 * 32).toISOString(),
-    seen: false,
-  },
-  {
-    id: "msg_4",
-    conversationId: "conv_noorcodes",
-    senderId: "me",
-    text: "Would you review the latest feed styling?",
-    createdAt: new Date(Date.now() - 1000 * 60 * 110).toISOString(),
-    seen: true,
-  },
-  {
-    id: "msg_5",
-    conversationId: "conv_noorcodes",
-    senderId: "@noorcodes",
-    text: "Looks clean. Ship the DM page next.",
-    createdAt: new Date(Date.now() - 1000 * 60 * 92).toISOString(),
-    seen: true,
-  },
-];
+const INITIAL_DM_CONVERSATIONS = [];
+const INITIAL_DM_MESSAGES = [];
 
 function App() {
   const { tab, postId } = useParams();
@@ -339,16 +217,10 @@ function App() {
   const { user, logout, token, updateProfile } = useAuth();
   const [feedTab, setFeedTab] = useState("For you");
   const [loading, setLoading] = useState(true);
-  const [posts, setPosts] = useState(() => mockPosts.map((post) => normalizePost(post)));
-  const [followRelationships, setFollowRelationships] = useState([
-    {
-      followerId: "me",
-      followingId: String(mockPosts[0]?.authorId ?? mockPosts[0]?.user_id ?? mockPosts[0]?.username ?? ""),
-      createdAt: "2026-01-01T00:00:00.000Z",
-    },
-  ]);
+  const [posts, setPosts] = useState([]);
+  const [followRelationships, setFollowRelationships] = useState([]);
   const [blockRelationships, setBlockRelationships] = useState([]);
-  const [storyItems, setStoryItems] = useState(() => INITIAL_STORY_ITEMS.map((item) => normalizeStoryItem(item)));
+  const [storyItems, setStoryItems] = useState([]);
   const [storyViewer, setStoryViewer] = useState({
     open: false,
     userOrder: [],
@@ -358,15 +230,9 @@ function App() {
   const [bookmarkCollections, setBookmarkCollections] = useState(["General"]);
   const [postCollectionMap, setPostCollectionMap] = useState({});
   const [activeBookmarkCollection, setActiveBookmarkCollection] = useState("All");
-  const [dmConversations, setDmConversations] = useState(
-    INITIAL_DM_CONVERSATIONS.map((row) => normalizeDmConversation(row)),
-  );
-  const [dmMessages, setDmMessages] = useState(
-    INITIAL_DM_MESSAGES.map((row) => normalizeDmMessage(row)),
-  );
-  const [activeDmConversationId, setActiveDmConversationId] = useState(
-    INITIAL_DM_CONVERSATIONS[0]?.id || "",
-  );
+  const [dmConversations, setDmConversations] = useState([]);
+  const [dmMessages, setDmMessages] = useState([]);
+  const [activeDmConversationId, setActiveDmConversationId] = useState("");
   const [dmTypingByConversation, setDmTypingByConversation] = useState({});
   const [pendingDmQueue, setPendingDmQueue] = useState([]);
   const [feedError, setFeedError] = useState("");
@@ -443,7 +309,17 @@ function App() {
   );
 
   const currentUser = useMemo(() => {
-    if (!user) return mockUser;
+    if (!user) {
+      return {
+        name: "",
+        username: "",
+        avatar: "",
+        bio: "",
+        age: null,
+        location: "",
+        website: "",
+      };
+    }
     return {
       ...user,
       name: user.name,
@@ -499,19 +375,6 @@ function App() {
         website: currentUser.website,
       });
     }
-
-    STORY_USERS.forEach((storyUser) => {
-      const username = `@${String(storyUser.name || "").toLowerCase()}`;
-      const profile = {
-        authorId: String(storyUser.id),
-        name: storyUser.name,
-        username,
-        avatar: storyUser.avatar,
-        bio: `${storyUser.name} on Pulse.`,
-      };
-      map.set(profile.authorId, profile);
-      map.set(profile.username, profile);
-    });
 
     storyItems.forEach((item) => {
       const authorId = String(item.userId || "");
@@ -672,9 +535,8 @@ function App() {
   }, [dmMessages, dmSelfKeys]);
 
   const storyProfiles = useMemo(() => {
-    const profileByUser = {
+  const profileByUser = {
       me: { id: "me", name: "You", avatar: currentUser.avatar, username: currentUser.username },
-      ...Object.fromEntries(STORY_USERS.map((profile) => [profile.id, profile])),
     };
 
     storyItems.forEach((item) => {
@@ -700,9 +562,8 @@ function App() {
   );
 
   const storyUsers = useMemo(() => {
-    const fallbackIds = STORY_USERS.map((profile) => profile.id);
     const dynamicIds = Array.from(new Set(storyItems.map((item) => String(item.userId))));
-    const orderedIds = ["me", ...fallbackIds, ...dynamicIds.filter((id) => id !== "me" && !fallbackIds.includes(id))];
+    const orderedIds = ["me", ...dynamicIds.filter((id) => id !== "me")];
     return orderedIds
       .map((userId) => {
         const items = getStoriesForUser(userId);
@@ -770,7 +631,10 @@ function App() {
   );
 
   const loadStories = useCallback(async () => {
-    if (!token) return;
+    if (!token) {
+      setStoryItems([]);
+      return;
+    }
     try {
       const rows = await fetchStories(token);
       setStoryItems(
@@ -789,7 +653,7 @@ function App() {
         ),
       );
     } catch {
-      // Keep local fallback stories.
+      setStoryItems([]);
     }
   }, [token, user?.id]);
 
@@ -806,19 +670,22 @@ function App() {
     }
   }, [token]);
   const loadFollows = useCallback(async () => {
-    if (!token) return;
+    if (!token) {
+      setFollowRelationships([]);
+      return;
+    }
     try {
       const rows = await fetchFollows(token);
       setFollowRelationships(rows.map((row) => normalizeFollowRelationship(row)));
     } catch {
-      // Keep local fallback relationships.
+      setFollowRelationships([]);
     }
   }, [token]);
   const loadDmData = useCallback(async () => {
     if (!token) {
-      setDmConversations(INITIAL_DM_CONVERSATIONS.map((row) => normalizeDmConversation(row)));
-      setDmMessages(INITIAL_DM_MESSAGES.map((row) => normalizeDmMessage(row)));
-      setActiveDmConversationId(String(INITIAL_DM_CONVERSATIONS[0]?.id || ""));
+      setDmConversations([]);
+      setDmMessages([]);
+      setActiveDmConversationId("");
       return;
     }
 
@@ -837,22 +704,25 @@ function App() {
         setDmMessages([]);
       }
     } catch {
-      // Fallback to local demo conversation state.
-      setDmConversations(INITIAL_DM_CONVERSATIONS.map((row) => normalizeDmConversation(row)));
-      setDmMessages(INITIAL_DM_MESSAGES.map((row) => normalizeDmMessage(row)));
-      setActiveDmConversationId(String(INITIAL_DM_CONVERSATIONS[0]?.id || ""));
+      setDmConversations([]);
+      setDmMessages([]);
+      setActiveDmConversationId("");
     }
   }, [token]);
 
   const loadFeed = useCallback(async () => {
-    if (!token) return;
+    if (!token) {
+      setPosts([]);
+      return;
+    }
 
     try {
       const backendPosts = await fetchFeed(token, feedTab === "Following" ? "following" : "for-you");
       setPosts(backendPosts.map((post) => normalizePost(post)));
       setFeedError("");
     } catch (error) {
-      setFeedError(error.message || "Could not load feed. Using local demo data.");
+      setFeedError(error.message || "Could not load feed.");
+      setPosts([]);
     }
   }, [feedTab, token]);
 
@@ -2243,8 +2113,8 @@ function App() {
             </>
           ) : activeTab === "Explore" ? (
             <ExploreTab
-              topics={mockExploreTopics}
-              people={mockExplorePeople.filter((person) => canViewUser(person))}
+              topics={[]}
+              people={[]}
               isFollowingAuthor={isFollowingAuthor}
               onToggleFollow={handleToggleFollow}
               canInteractWithUser={canInteractWithUser}
@@ -2281,7 +2151,7 @@ function App() {
               postsCount={activeProfileStats.postsCount}
               followersCount={activeProfileStats.followersCount}
               followingCount={activeProfileStats.followingCount}
-              activity={mockActivity}
+              activity={[]}
               onLogout={handleLogout}
               onUpdateProfile={handleUpdateProfile}
               readOnly={isPublicProfile}
