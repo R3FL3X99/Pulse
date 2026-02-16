@@ -4,20 +4,12 @@ import { fetchUserSuggestions } from "../../api/userApi";
 export function ExploreTab({
   token,
   topics,
-  isFollowingAuthor,
-  onToggleFollow,
-  canInteractWithUser,
-  onToggleBlock,
   onOpenProfile,
 }) {
   const [query, setQuery] = useState("");
   const [suggestedPeople, setSuggestedPeople] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [followPendingIds, setFollowPendingIds] = useState(() => new Set());
-  const [followError, setFollowError] = useState("");
-  const [blockPendingIds, setBlockPendingIds] = useState(() => new Set());
-  const [blockError, setBlockError] = useState("");
 
   const filteredTopics = useMemo(() => {
     const value = query.trim().toLowerCase();
@@ -68,50 +60,6 @@ export function ExploreTab({
     };
   }, [token]);
 
-  const toggleFollowSafe = async (person) => {
-    const idKey = String(person?.id || person?.username || "");
-    if (!idKey) return;
-    if (followPendingIds.has(idKey)) return;
-
-    setFollowError("");
-    setFollowPendingIds((current) => new Set([...Array.from(current), idKey]));
-    try {
-      await onToggleFollow?.(person);
-    } catch (err) {
-      setFollowError(err?.message || "Could not update follow. Try again.");
-    } finally {
-      setFollowPendingIds((current) => {
-        const next = new Set(current);
-        next.delete(idKey);
-        return next;
-      });
-    }
-  };
-
-  const toggleBlockSafe = async (person) => {
-    const idKey = String(person?.id || person?.username || "");
-    if (!idKey) return;
-    if (blockPendingIds.has(idKey)) return;
-
-    setBlockError("");
-    setBlockPendingIds((current) => new Set([...Array.from(current), idKey]));
-    try {
-      await onToggleBlock?.(person);
-      // If block succeeded, remove from suggestions list to avoid confusion.
-      setSuggestedPeople((current) =>
-        current.filter((entry) => String(entry?.id || entry?.username || "") !== idKey),
-      );
-    } catch (err) {
-      setBlockError(err?.message || "Could not update block. Try again.");
-    } finally {
-      setBlockPendingIds((current) => {
-        const next = new Set(current);
-        next.delete(idKey);
-        return next;
-      });
-    }
-  };
-
   return (
     <section className="mt-2 w-full space-y-4 overflow-x-hidden">
       <div className="rounded-2xl border border-black/10 bg-white p-4">
@@ -154,16 +102,6 @@ export function ExploreTab({
         <div className="rounded-2xl border border-black/10 bg-white p-4">
           <p className="text-xs uppercase tracking-[0.18em] text-slate-500">Suggested People</p>
           <div className="mt-3 space-y-2">
-            {followError ? (
-              <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
-                {followError}
-              </div>
-            ) : null}
-            {blockError ? (
-              <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
-                {blockError}
-              </div>
-            ) : null}
             {loading ? (
               Array.from({ length: 6 }).map((_, idx) => (
                 <div key={idx} className="flex items-center justify-between rounded-xl border border-black/10 bg-black/[0.03] px-3 py-2.5">
@@ -184,10 +122,6 @@ export function ExploreTab({
               </div>
             ) : filteredPeople.length ? (
               filteredPeople.map((person) => {
-                const following = isFollowingAuthor?.(person);
-                const canInteract = canInteractWithUser?.(person) ?? true;
-                const pendingKey = String(person?.id || person?.username || "");
-                const pending = pendingKey ? followPendingIds.has(pendingKey) : false;
                 return (
                   <div
                     key={person.id || person.username}
@@ -207,25 +141,10 @@ export function ExploreTab({
                     <div className="flex shrink-0 items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => toggleBlockSafe(person)}
-                        disabled={pendingKey ? blockPendingIds.has(pendingKey) : false}
-                        className={`rounded-full border border-black/15 px-3 py-1 text-xs font-medium text-slate-700 transition hover:border-black/35 hover:text-slate-900 ${
-                          pendingKey && blockPendingIds.has(pendingKey) ? "cursor-not-allowed opacity-50" : ""
-                        }`}
+                        onClick={() => onOpenProfile?.(person)}
+                        className="rounded-full border border-black/15 px-3 py-1 text-xs font-medium text-slate-700 transition hover:border-black/35 hover:text-slate-900"
                       >
-                        {pendingKey && blockPendingIds.has(pendingKey) ? "..." : "Block"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => toggleFollowSafe(person)}
-                        disabled={!canInteract || pending}
-                        className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
-                          following
-                            ? "border-black/20 bg-black/[0.06] text-slate-800 hover:bg-black/[0.1]"
-                            : "border-black/15 text-slate-700 hover:border-black/40 hover:text-slate-900"
-                        } ${!canInteract || pending ? "cursor-not-allowed opacity-50" : ""}`}
-                      >
-                        {pending ? "..." : following ? "Following" : "Follow"}
+                        View profile
                       </button>
                     </div>
                   </div>
